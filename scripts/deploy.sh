@@ -9,6 +9,7 @@ set -euo pipefail
 
 APP_DIR=$1 REF=$2 SERVICE=$3 TAG_VAR=$4 TAG=$5
 
+[ -n "$APP_DIR" ] || { echo "VPS_APP_DIR secret is not set" >&2; exit 1; }
 cd "$APP_DIR"
 git fetch --all --tags --prune --quiet
 git checkout --quiet --force "$REF"
