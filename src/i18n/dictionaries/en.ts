@@ -141,6 +141,11 @@ const en = {
     features: 'Key Features',
     live: 'View Live Site →',
     productPage: 'See Product Page →',
+    next: {
+      title: 'Your project could be next',
+      desc: 'Have an idea, or a business that needs its own software? Tell us and we will plan it with you.',
+      cta: "Let's talk →",
+    },
     projects: {
       helix: {
         cat: 'E-Commerce / SaaS',

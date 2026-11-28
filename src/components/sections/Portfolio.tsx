@@ -85,6 +85,22 @@ export default function Portfolio() {
                 </div>
               </Link>
             )})}
+
+            {/* Open slot: invites the next client to the empty column */}
+            <Link
+              href={href('/#contact')}
+              className="group rounded-2xl border-2 border-dashed border-line-2 h-full min-h-[320px] p-8
+                flex flex-col items-center justify-center text-center transition-all duration-300
+                hover:-translate-y-2 hover:border-orange-500/50 hover:bg-orange-500/[0.04]"
+            >
+              <span className="w-16 h-16 rounded-2xl grad-bg flex items-center justify-center text-3xl font-light text-white mb-5
+                transition-transform duration-300 group-hover:scale-110 group-hover:rotate-90">
+                +
+              </span>
+              <div className="font-display font-bold text-lg text-fg mb-2">{pf.next.title}</div>
+              <p className="text-sm leading-relaxed text-faint max-w-[260px] mb-5">{pf.next.desc}</p>
+              <span className="text-sm font-bold grad-text">{pf.next.cta}</span>
+            </Link>
           </MStagger>
         </MView>
       </div>
