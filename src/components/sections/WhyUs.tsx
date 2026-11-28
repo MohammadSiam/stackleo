@@ -1,6 +1,7 @@
 'use client'
 
 import MView from '@/components/ui/MView'
+import MStagger from '@/components/ui/MStagger'
 import { useTheme } from '@/lib/theme'
 import { useI18n } from '@/i18n/I18nProvider'
 
@@ -50,7 +51,7 @@ export default function WhyUs() {
         </MView>
 
         <MView>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
+          <MStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
             {w.items.map(({ icon, title, desc }, i) => (
               <article
                 key={title}
@@ -74,7 +75,7 @@ export default function WhyUs() {
                 <div className={`text-sm leading-relaxed ${isDark ? 'text-white/40' : 'text-muted'}`}>{desc}</div>
               </article>
             ))}
-          </div>
+          </MStagger>
         </MView>
       </div>
     </section>

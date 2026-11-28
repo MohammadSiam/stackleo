@@ -1,6 +1,7 @@
 'use client'
 
 import MView from '@/components/ui/MView'
+import MStagger from '@/components/ui/MStagger'
 import Pill from '@/components/ui/Pill'
 import { useTheme } from '@/lib/theme'
 import { useI18n } from '@/i18n/I18nProvider'
@@ -27,7 +28,7 @@ export default function Services() {
         </MView>
 
         <MView>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 items-stretch mb-10">
+          <MStagger className="grid grid-cols-1 sm:grid-cols-3 gap-5 items-stretch mb-10">
             {sv.items.map(({ icon, title, desc }) => (
               <article
                 key={title}
@@ -57,7 +58,7 @@ export default function Services() {
                 <div className="text-sm leading-relaxed text-faint">{desc}</div>
               </article>
             ))}
-          </div>
+          </MStagger>
 
           {/* Additional capabilities */}
           <div className={`rounded-2xl px-6 py-5 border ${isDark ? 'bg-white/[0.02] border-white/[0.06]' : 'bg-white border-orange-100'}`}>

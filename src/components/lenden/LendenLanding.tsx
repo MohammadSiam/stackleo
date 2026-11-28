@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
 import MView from '@/components/ui/MView'
+import MStagger from '@/components/ui/MStagger'
 import Pill from '@/components/ui/Pill'
 import { fadeUp, stagger } from '@/lib/motion'
 import { useTheme } from '@/lib/theme'
@@ -154,7 +155,7 @@ export default function LendenLanding() {
         <div className="max-w-[1200px] mx-auto">
           <SectionHeading pill={l.problems.pill} title={l.problems.title} grad={l.problems.titleGrad} />
           <MView>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <MStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {l.problems.items.map(({ icon, title, desc }) => (
                 <article key={title} className={`${cardCls} p-6`}>
                   <div className={`${iconBox} w-11 h-11 text-xl mb-4`}>{icon}</div>
@@ -162,7 +163,7 @@ export default function LendenLanding() {
                   <p className="text-sm leading-relaxed text-muted">{desc}</p>
                 </article>
               ))}
-            </div>
+            </MStagger>
           </MView>
         </div>
       </section>
@@ -172,7 +173,7 @@ export default function LendenLanding() {
         <div className="max-w-[1200px] mx-auto">
           <SectionHeading pill={l.features.pill} title={l.features.title} grad={l.features.titleGrad} desc={l.features.desc} />
           <MView>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <MStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               {l.features.items.map(({ icon, title, desc }) => (
                 <article key={title} className={`${cardCls} p-5`}>
                   <div className={`${iconBox} w-10 h-10 text-lg mb-3`}>{icon}</div>
@@ -180,7 +181,7 @@ export default function LendenLanding() {
                   <p className="text-xs leading-relaxed text-muted">{desc}</p>
                 </article>
               ))}
-            </div>
+            </MStagger>
           </MView>
         </div>
       </section>
@@ -305,7 +306,7 @@ export default function LendenLanding() {
         <div className="max-w-[1100px] mx-auto">
           <SectionHeading pill={l.install.pill} title={l.install.title} grad={l.install.titleGrad} desc={l.install.desc} />
           <MView>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+            <MStagger className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
               {l.install.cards.map(({ icon, title, desc }) => (
                 <article key={title} className={`${cardCls} p-5`}>
                   <div className={`${iconBox} w-10 h-10 text-lg mb-3`}>{icon}</div>
@@ -313,7 +314,7 @@ export default function LendenLanding() {
                   <p className="text-xs leading-relaxed text-muted">{desc}</p>
                 </article>
               ))}
-            </div>
+            </MStagger>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className={`${cardCls} p-7 flex flex-col`}>
                 <div className={`${iconBox} w-12 h-12 text-xl mb-5`}>📲</div>
@@ -370,7 +371,7 @@ export default function LendenLanding() {
         <div className="max-w-[1100px] mx-auto">
           <SectionHeading pill={l.steps.pill} title={l.steps.title} grad={l.steps.titleGrad} />
           <MView>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <MStagger className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {l.steps.items.map(({ title, desc }, i) => (
                 <article key={title} className={`${cardCls} p-6`}>
                   <div className="font-display font-black text-4xl leading-none mb-4 grad-text opacity-40 select-none">
@@ -380,7 +381,7 @@ export default function LendenLanding() {
                   <p className="text-sm leading-relaxed text-muted">{desc}</p>
                 </article>
               ))}
-            </div>
+            </MStagger>
           </MView>
         </div>
       </section>

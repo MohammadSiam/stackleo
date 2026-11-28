@@ -1,6 +1,7 @@
 'use client'
 
 import MView from '@/components/ui/MView'
+import MStagger from '@/components/ui/MStagger'
 import Pill from '@/components/ui/Pill'
 import { useTheme } from '@/lib/theme'
 import { useI18n } from '@/i18n/I18nProvider'
@@ -27,7 +28,7 @@ export default function HowWeWork() {
         </MView>
 
         <MView>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <MStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {hw.steps.map(({ icon, title, desc }, i) => {
               const num = String(i + 1).padStart(2, '0')
               return (
@@ -56,7 +57,7 @@ export default function HowWeWork() {
                 </article>
               </div>
             )})}
-          </div>
+          </MStagger>
 
           {/* CTA nudge */}
           <div className="text-center mt-10 flex flex-col items-center gap-2">

@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import MView from '@/components/ui/MView'
+import MStagger from '@/components/ui/MStagger'
 import Pill from '@/components/ui/Pill'
 import { projects } from '@/lib/data/portfolio'
 import { useI18n } from '@/i18n/I18nProvider'
@@ -28,7 +29,7 @@ export default function Portfolio() {
         </MView>
 
         <MView>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <MStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {projects.map(({ slug, image, tags, page }) => {
               const { cat, name, desc } = pf.projects[slug]
               return (
@@ -84,7 +85,7 @@ export default function Portfolio() {
                 </div>
               </Link>
             )})}
-          </div>
+          </MStagger>
         </MView>
       </div>
     </section>

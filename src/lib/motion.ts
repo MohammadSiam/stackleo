@@ -25,8 +25,13 @@ export const scaleIn: Variants = {
   visible: { opacity: 1, scale: 1, transition: { duration: 0.5, ease: 'easeOut' } },
 }
 
+export const popIn: Variants = {
+  hidden: { opacity: 0, y: 40, scale: 0.94 },
+  visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.55, ease: 'easeOut' } },
+}
+
 export const stagger: Variants = {
-  hidden: {},
+  hidden: { transition: { staggerChildren: 0.05, staggerDirection: -1 } },
   visible: { transition: { staggerChildren: 0.1 } },
 }
 
@@ -35,4 +40,5 @@ export const staggerFast: Variants = {
   visible: { transition: { staggerChildren: 0.06 } },
 }
 
-export const viewport = { once: true, margin: '-60px' } as const
+// Not once: sections animate out again when scrolled past, in either direction
+export const viewport = { once: false, amount: 0.15 } as const
