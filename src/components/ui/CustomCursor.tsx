@@ -45,7 +45,7 @@ export default function CustomCursor() {
       {/* Dot — snaps instantly */}
       <div
         ref={dotRef}
-        className="fixed top-0 left-0 w-3 h-3 rounded-full pointer-events-none z-[9999]"
+        className="hidden pointer-fine:block fixed top-0 left-0 w-3 h-3 rounded-full pointer-events-none z-[9999]"
         style={{
           background: 'linear-gradient(135deg, #FFB800, #E84A00)',
           mixBlendMode: 'difference',
@@ -54,7 +54,7 @@ export default function CustomCursor() {
       {/* Ring — lags behind with lerp */}
       <div
         ref={ringRef}
-        className="fixed top-0 left-0 w-10 h-10 rounded-full pointer-events-none z-[9998]"
+        className="hidden pointer-fine:block fixed top-0 left-0 w-10 h-10 rounded-full pointer-events-none z-[9998]"
         style={{
           border: '1.5px solid rgba(255,122,0,0.6)',
           mixBlendMode: 'difference',
