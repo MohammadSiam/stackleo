@@ -133,7 +133,7 @@ export default function Team() {
                 className={`rounded-2xl border flex flex-col items-center text-center px-8 py-10 w-72 transition-transform duration-300 hover:-translate-y-2
                   ${
                     isDark
-                      ? "bg-[#13131f] border-white/[0.08]"
+                      ? "bg-ink-700 border-white/[0.08]"
                       : "bg-white border-line shadow-md"
                   }`}
               >
@@ -179,7 +179,7 @@ export default function Team() {
                 key={m.name}
                 className={`rounded-2xl border w-full max-w-[320px] px-6 py-7 text-center ${
                   isDark
-                    ? "bg-[#13131f] border-white/[0.08]"
+                    ? "bg-ink-700 border-white/[0.08]"
                     : "bg-white border-line shadow-md"
                 }`}
               >

@@ -66,7 +66,7 @@ export default function Footer() {
   ]
 
   return (
-    <footer className="pt-16 pb-8 px-[5%] border-t border-white/5" style={{ backgroundColor: '#08080C' }}>
+    <footer className="pt-16 pb-8 px-[5%] border-t border-white/5" style={{ backgroundColor: '#111118' }}>
       <div className="max-w-[1200px] mx-auto">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.7fr_1fr_1fr_1.1fr_1.3fr] gap-10 mb-12">
           {/* Brand column */}

@@ -14,7 +14,7 @@ export default function WhyUs() {
       id="why-us"
       aria-label="Why StackLeo"
       className={`py-24 px-[5%] relative overflow-hidden ${isDark ? '' : 'bg-card'}`}
-      style={isDark ? { backgroundColor: '#08080C' } : undefined}
+      style={isDark ? { backgroundColor: '#111118' } : undefined}
     >
       {/* Background orbs */}
       <div

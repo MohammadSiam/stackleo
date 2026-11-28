@@ -2,10 +2,10 @@
 
 @theme {
   /* ── Brand palette ──────────────────────────────────────────── */
-  --color-ink-900: #0e0e12;
-  --color-ink-800: #13131a;
-  --color-ink-700: #1c1c26;
-  --color-ink-600: #2a2a38;
+  --color-ink-900: #16161f;
+  --color-ink-800: #1c1c27;
+  --color-ink-700: #232332;
+  --color-ink-600: #2f2f42;
   --color-orange-600: #e84a00;
   --color-orange-500: #ff7a00;
   --color-orange-400: #ffb800;
@@ -51,14 +51,14 @@
 
 /* ── Dark mode defaults ─────────────────────────────────────── */
 :root {
-  --theme-bg-page: #0d0d14;
-  --theme-bg-sect: #0d0d14;
-  --theme-bg-sect-2: #12121c;
-  --theme-bg-card: #1a1a28;
-  --theme-bg-card-hi: #222235;
-  --theme-bg-form: #12121c;
+  --theme-bg-page: #16161f;
+  --theme-bg-sect: #16161f;
+  --theme-bg-sect-2: #1c1c27;
+  --theme-bg-card: #232332;
+  --theme-bg-card-hi: #2c2c3e;
+  --theme-bg-form: #1c1c27;
   --theme-bg-ghost: rgba(255, 255, 255, 0.04);
-  --theme-bg-field: #1a1a28;
+  --theme-bg-field: #232332;
   --theme-bg-chip: rgba(255, 255, 255, 0.1);
   --theme-icon-bg: rgba(232, 74, 0, 0.12);
   --theme-icon-bg-hi: rgba(232, 74, 0, 0.22);
@@ -67,14 +67,14 @@
   --theme-fg: #f0f0f5;
   --theme-fg-label: rgba(240, 240, 245, 0.75);
   --theme-fg-muted: rgba(240, 240, 245, 0.6);
-  --theme-fg-faint: rgba(240, 240, 245, 0.45);
-  --theme-fg-dim: rgba(240, 240, 245, 0.35);
+  --theme-fg-faint: rgba(240, 240, 245, 0.55);
+  --theme-fg-dim: rgba(240, 240, 245, 0.45);
   --theme-fg-ph: rgba(240, 240, 245, 0.28);
   --theme-chip-text: #f0f0f5;
   --theme-pill-text: #ffb800;
 
-  --theme-line: rgba(255, 255, 255, 0.08);
-  --theme-line-2: rgba(255, 255, 255, 0.13);
+  --theme-line: rgba(255, 255, 255, 0.1);
+  --theme-line-2: rgba(255, 255, 255, 0.15);
   --theme-field-ring: rgba(255, 255, 255, 0.12);
   --theme-pill-ring: rgba(232, 74, 0, 0.25);
 }
@@ -196,7 +196,7 @@ body {
   width: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0e0e12;
+  background: var(--theme-bg-page);
 }
 ::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, #e84a00, #ffb800);

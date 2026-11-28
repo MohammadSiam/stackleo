@@ -14,7 +14,7 @@ export default function CtaBanner() {
       className="py-24 px-[5%] text-center relative overflow-hidden"
       style={{
         background: isDark
-          ? 'linear-gradient(135deg,#0E0E12 0%,#1A0E00 50%,#0E0E12 100%)'
+          ? 'linear-gradient(135deg,#16161f 0%,#24160a 50%,#16161f 100%)'
           : 'linear-gradient(135deg,#FFE4D0 0%,#FFD0A8 50%,#FFE8C0 100%)',
       }}
     >

@@ -188,7 +188,7 @@ export default function Hero() {
                     className="w-7 h-7 rounded-full border-2 flex items-center justify-center text-[0.55rem] font-black text-white"
                     style={{
                       background: 'linear-gradient(135deg,#E84A00,#FFB800)',
-                      borderColor: isDark ? '#1C1C26' : '#fff',
+                      borderColor: isDark ? '#232332' : '#fff',
                     }}
                   >
                     MS
