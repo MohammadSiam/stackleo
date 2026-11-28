@@ -13,6 +13,7 @@ type Member = {
   gradient: string;
   skills: string[];
   linkedin?: string;
+  website?: string;
   photo?: string;
 };
 
@@ -23,6 +24,7 @@ const baseMembers: Member[] = [
     gradient: "#E84A00,#FFB800",
     skills: [],
     linkedin: "https://www.linkedin.com/in/siamk417/",
+    website: "https://mohammadsiam.stackleo.com/",
     photo: "/team/mohammad-siam.png",
   },
   {
@@ -31,6 +33,7 @@ const baseMembers: Member[] = [
     gradient: "#10B981,#38BDF8",
     skills: [],
     linkedin: "https://www.linkedin.com/in/md-mojammel-haque-17858916a/",
+    website: "https://mojammeljoy.stackleo.com/",
     photo: "/team/mojammel.png",
   },
 ];
@@ -56,6 +59,43 @@ function Avatar({
       ) : (
         m.initials
       )}
+    </div>
+  );
+}
+
+function MemberLinks({
+  m,
+  isDark,
+  websiteLabel,
+  className,
+}: {
+  m: Member;
+  isDark: boolean;
+  websiteLabel: string;
+  className: string;
+}) {
+  const links = [
+    m.linkedin && { href: m.linkedin, icon: "in", label: "LinkedIn" },
+    m.website && { href: m.website, icon: "↗", label: websiteLabel },
+  ].filter(Boolean) as { href: string; icon: string; label: string }[];
+  if (!links.length) return null;
+  return (
+    <div className={`flex flex-wrap justify-center gap-2 ${className}`}>
+      {links.map((l) => (
+        <a
+          key={l.href}
+          href={l.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold border transition-all hover:-translate-y-0.5 ${
+            isDark
+              ? "bg-white/[0.05] border-white/10 text-white/60 hover:text-white hover:border-white/20"
+              : "bg-white border-gray-200 text-gray-600 hover:text-gray-900 shadow-sm hover:shadow-md"
+          }`}
+        >
+          <span className="font-black">{l.icon}</span> {l.label}
+        </a>
+      ))}
     </div>
   );
 }
@@ -127,20 +167,7 @@ export default function Team() {
                   </div>
                 )}
 
-                {m.linkedin && (
-                  <a
-                    href={m.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold border transition-all hover:-translate-y-0.5 ${
-                      isDark
-                        ? "bg-white/[0.05] border-white/10 text-white/60 hover:text-white hover:border-white/20"
-                        : "bg-white border-gray-200 text-gray-600 hover:text-gray-900 shadow-sm hover:shadow-md"
-                    }`}
-                  >
-                    <span className="font-black">in</span> LinkedIn
-                  </a>
-                )}
+                <MemberLinks m={m} isDark={isDark} websiteLabel={t.team.website} className="mt-5" />
               </div>
             ))}
           </div>
@@ -182,20 +209,7 @@ export default function Team() {
                     ))}
                   </div>
                 )}
-                {m.linkedin && (
-                  <a
-                    href={m.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold border ${
-                      isDark
-                        ? "bg-white/[0.05] border-white/10 text-white/60"
-                        : "bg-white border-gray-200 text-gray-600 shadow-sm"
-                    }`}
-                  >
-                    <span className="font-black">in</span> LinkedIn
-                  </a>
-                )}
+                <MemberLinks m={m} isDark={isDark} websiteLabel={t.team.website} className="mt-4" />
               </div>
             ))}
           </div>

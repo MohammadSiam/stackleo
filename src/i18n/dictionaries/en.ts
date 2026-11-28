@@ -66,6 +66,7 @@ const en = {
   team: {
     pill: 'The Team',
     title: "Who's Behind",
+    website: 'Website',
     desc: 'Led by a hands-on founder who stays involved in every project — backed by a skilled team of developers, designers, and marketers.',
     members: {
       siam: { name: 'Mohammad Siam', role: 'Founder & CEO', sub: 'Full-Stack Engineer · Project Lead' },
