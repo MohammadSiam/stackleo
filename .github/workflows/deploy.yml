@@ -23,8 +23,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --legacy-peer-deps --no-audit --no-fund
-      - run: npx tsc --noEmit
       - run: npm run build
+      # next build writes the PageProps/LayoutProps types tsc needs
+      - run: npx tsc --noEmit
 
   deploy:
     needs: check
