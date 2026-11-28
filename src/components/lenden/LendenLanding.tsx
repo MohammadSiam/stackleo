@@ -10,6 +10,7 @@ import { useTheme } from '@/lib/theme'
 import { useI18n } from '@/i18n/I18nProvider'
 
 const SIGNUP_URL = 'https://lenden.stackleo.com/register'
+const APP_URL = 'https://lenden.stackleo.com/login'
 const WHATSAPP_NUMBER = '8801913519903'
 
 // Same order as t.lenden.showcase.items
@@ -46,6 +47,7 @@ export default function LendenLanding() {
   const { t } = useI18n()
   const l = t.lenden
   const [shot, setShot] = useState(0)
+  const [platform, setPlatform] = useState<'android' | 'ios'>('android')
   const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(l.whatsappText)}`
 
   const primaryBtn =
@@ -166,7 +168,7 @@ export default function LendenLanding() {
       </section>
 
       {/* Features */}
-      <section aria-label={l.features.pill} className="py-24 px-[5%] bg-sect">
+      <section id="features" aria-label={l.features.pill} className="py-24 px-[5%] bg-sect scroll-mt-20">
         <div className="max-w-[1200px] mx-auto">
           <SectionHeading pill={l.features.pill} title={l.features.title} grad={l.features.titleGrad} desc={l.features.desc} />
           <MView>
@@ -298,6 +300,71 @@ export default function LendenLanding() {
         </div>
       </section>
 
+      {/* Install as an app */}
+      <section id="install" aria-label={l.install.pill} className="py-24 px-[5%] bg-sect scroll-mt-20">
+        <div className="max-w-[1100px] mx-auto">
+          <SectionHeading pill={l.install.pill} title={l.install.title} grad={l.install.titleGrad} desc={l.install.desc} />
+          <MView>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+              {l.install.cards.map(({ icon, title, desc }) => (
+                <article key={title} className={`${cardCls} p-5`}>
+                  <div className={`${iconBox} w-10 h-10 text-lg mb-3`}>{icon}</div>
+                  <div className="font-display font-bold text-sm mb-1 text-fg">{title}</div>
+                  <p className="text-xs leading-relaxed text-muted">{desc}</p>
+                </article>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className={`${cardCls} p-7 flex flex-col`}>
+                <div className={`${iconBox} w-12 h-12 text-xl mb-5`}>📲</div>
+                <div className="font-display font-bold text-lg mb-2 text-fg">{l.install.open.title}</div>
+                <p className="text-sm leading-relaxed text-muted mb-8">{l.install.open.desc}</p>
+                <a href={APP_URL} target="_blank" rel="noopener noreferrer" className={`${primaryBtn} mt-auto w-full`}>
+                  ⬇ {l.install.open.button}
+                </a>
+              </div>
+              <div className={`${cardCls} p-7`}>
+                <div className={`grid grid-cols-2 gap-1 p-1 rounded-xl mb-6 ${isDark ? 'bg-white/[0.05]' : 'bg-gray-100'}`} role="tablist">
+                  {(['android', 'ios'] as const).map((os) => (
+                    <button
+                      key={os}
+                      role="tab"
+                      aria-selected={platform === os}
+                      onClick={() => setPlatform(os)}
+                      className={`py-2 rounded-lg text-sm font-semibold transition-colors ${
+                        platform === os
+                          ? isDark
+                            ? 'bg-ink-700 text-white shadow'
+                            : 'bg-white text-gray-900 shadow-sm'
+                          : 'text-muted hover:text-fg'
+                      }`}
+                    >
+                      {l.install.tabs[os]}
+                    </button>
+                  ))}
+                </div>
+                <ol className="flex flex-col gap-4 list-none m-0 p-0">
+                  {l.install[platform].map(({ title, desc }, i) => (
+                    <li key={title} className="flex items-start gap-3">
+                      <span className="w-6 h-6 rounded-full bg-orange-500/15 text-orange-500 text-xs font-bold flex items-center justify-center shrink-0">
+                        {i + 1}
+                      </span>
+                      <div>
+                        <div className="text-sm font-semibold text-fg">{title}</div>
+                        <div className="text-xs text-muted mt-0.5">{desc}</div>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                {platform === 'ios' && (
+                  <p className={`text-xs text-muted mt-6 pt-4 border-t ${isDark ? 'border-white/10' : 'border-gray-200'}`}>{l.install.iosNote}</p>
+                )}
+              </div>
+            </div>
+          </MView>
+        </div>
+      </section>
+
       {/* Steps */}
       <section aria-label={l.steps.pill} className="py-24 px-[5%] bg-sect">
         <div className="max-w-[1100px] mx-auto">
@@ -318,8 +385,45 @@ export default function LendenLanding() {
         </div>
       </section>
 
+      {/* Money-back guarantee */}
+      <section id="guarantee" aria-label={l.guarantee.pill} className="py-24 px-[5%] bg-sect scroll-mt-20">
+        <MView className="max-w-[1000px] mx-auto">
+          <div
+            className={`rounded-3xl border-2 p-8 sm:p-12 grid grid-cols-1 md:grid-cols-[auto_1fr] gap-10 items-center ${
+              isDark ? 'border-orange-500/25 bg-white/[0.03]' : 'border-orange-200 bg-white shadow-xl shadow-orange-500/5'
+            }`}
+          >
+            <div className="mx-auto w-36 h-36 rounded-full grad-bg glow flex flex-col items-center justify-center text-white text-center">
+              <span className="text-3xl leading-none">🛡️</span>
+              <span className="font-display font-black text-2xl mt-2 leading-none">{l.guarantee.days}</span>
+            </div>
+            <div>
+              <Pill>{l.guarantee.pill}</Pill>
+              <h2
+                className="font-display font-black tracking-tight mb-4 mt-3 text-fg"
+                style={{ fontSize: 'clamp(1.9rem,3.5vw,2.6rem)', lineHeight: 1.2 }}
+              >
+                {l.guarantee.title} <span className="grad-text">{l.guarantee.titleGrad}</span>
+              </h2>
+              <p className="text-base leading-relaxed mb-6 text-muted">{l.guarantee.desc}</p>
+              <ul className="flex flex-col gap-3 list-none m-0 p-0 mb-8">
+                {l.guarantee.points.map((point) => (
+                  <li key={point} className="flex items-start gap-3 text-sm text-fg">
+                    <span className="w-5 h-5 mt-0.5 rounded-md bg-orange-500/15 flex items-center justify-center text-orange-500 text-xs shrink-0">✓</span>
+                    {point}
+                  </li>
+                ))}
+              </ul>
+              <a href={SIGNUP_URL} target="_blank" rel="noopener noreferrer" className={primaryBtn}>
+                {l.hero.primary} <span>→</span>
+              </a>
+            </div>
+          </div>
+        </MView>
+      </section>
+
       {/* FAQ */}
-      <section aria-label={l.faq.pill} className="py-24 px-[5%] bg-sect-2">
+      <section id="faq" aria-label={l.faq.pill} className="py-24 px-[5%] bg-sect-2 scroll-mt-20">
         <div className="max-w-[800px] mx-auto">
           <MView className="text-center mb-10">
             <Pill>{l.faq.pill}</Pill>
@@ -375,6 +479,14 @@ export default function LendenLanding() {
               💬 {l.hero.secondary}
             </a>
           </div>
+          <ul className={`flex flex-wrap justify-center gap-x-6 gap-y-2 mt-8 list-none m-0 p-0 text-sm ${isDark ? 'text-white/70' : 'text-gray-700'}`}>
+            {l.final.points.map((point) => (
+              <li key={point} className="flex items-center gap-1.5">
+                <span className="text-orange-500">✓</span>
+                {point}
+              </li>
+            ))}
+          </ul>
         </MView>
       </section>
     </>

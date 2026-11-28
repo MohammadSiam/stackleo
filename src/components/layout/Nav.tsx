@@ -1,12 +1,11 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTheme } from '@/lib/theme'
 import { useI18n } from '@/i18n/I18nProvider'
-import { localePath, stripLocale } from '@/i18n/config'
+import { stripLocale } from '@/i18n/config'
 
 const linkIds = [
   ['about', 'about'],
@@ -19,13 +18,12 @@ const linkIds = [
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const { isDark, toggleTheme } = useTheme()
+  const { isDark } = useTheme()
   const pathname = usePathname()
   const router = useRouter()
-  const { t, lang, href } = useI18n()
+  const { t, href } = useI18n()
   const path = stripLocale(pathname)
   const links = linkIds.map(([key, id]) => [t.nav.links[key], id] as const)
-  const langHref = localePath(lang === 'en' ? 'bn' : 'en', path)
   const linkCls = `px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
     isDark
       ? 'text-white/55 hover:text-white hover:bg-white/[0.07]'
@@ -85,34 +83,6 @@ export default function Nav() {
             </li>
           ))}
 
-          {/* Language toggle */}
-          <li className="ml-2">
-            <Link
-              href={langHref}
-              hrefLang={lang === 'en' ? 'bn' : 'en'}
-              aria-label={t.nav.switchLangLabel}
-              className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${
-                isDark ? 'bg-white/[0.07] hover:bg-white/10 text-white/80' : 'bg-gray-100 hover:bg-orange-100 text-gray-700'
-              }`}
-            >
-              {t.nav.switchLang}
-            </Link>
-          </li>
-
-          {/* Theme toggle */}
-          <li>
-            <motion.button
-              whileTap={{ scale: 0.92 }}
-              onClick={toggleTheme}
-              className={`p-2 rounded-lg text-base transition-colors ${
-                isDark ? 'bg-white/[0.07] hover:bg-white/10' : 'bg-gray-100 hover:bg-orange-100'
-              }`}
-              aria-label={isDark ? t.nav.lightMode : t.nav.darkMode}
-            >
-              {isDark ? '☀️' : '🌙'}
-            </motion.button>
-          </li>
-
           {/* CTA */}
           <li>
             <motion.button
@@ -126,23 +96,8 @@ export default function Nav() {
           </li>
         </ul>
 
-        {/* Mobile: theme + hamburger */}
+        {/* Mobile: hamburger */}
         <div className="flex lg:hidden items-center gap-2">
-          <Link
-            href={langHref}
-            hrefLang={lang === 'en' ? 'bn' : 'en'}
-            aria-label={t.nav.switchLangLabel}
-            className={`px-2.5 py-1 rounded-lg text-sm font-semibold ${isDark ? 'text-white/80' : 'text-gray-700'}`}
-          >
-            {t.nav.switchLang}
-          </Link>
-          <button
-            onClick={toggleTheme}
-            className="p-2 rounded-lg text-base"
-            aria-label={isDark ? t.nav.lightMode : t.nav.darkMode}
-          >
-            {isDark ? '☀️' : '🌙'}
-          </button>
           <button
             className="flex flex-col gap-1.5 p-1"
             onClick={() => setMenuOpen((v) => !v)}
