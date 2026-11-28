@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { Outfit, DM_Sans, Hind_Siliguri } from 'next/font/google'
 import { ThemeProvider } from '@/lib/theme'
 import CustomCursor from '@/components/ui/CustomCursor'
+import FloatingControls from '@/components/ui/FloatingControls'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { getDictionary } from '@/i18n/get-dictionary'
 import { hasLocale, localePath, locales } from '@/i18n/config'
@@ -97,6 +98,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
           <ThemeProvider>
             <CustomCursor />
             {children}
+            <FloatingControls />
           </ThemeProvider>
         </I18nProvider>
       </body>
