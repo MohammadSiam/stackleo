@@ -13,12 +13,6 @@ export type Project = {
 
 export const projects: readonly Project[] = [
   {
-    slug: 'outfit',
-    image: 'projects/outfit.stackleo.com.png',
-    tags: ['Next.js', 'TypeScript', 'Tailwind CSS', 'PostgreSQL', 'Prisma'],
-    liveUrl: 'https://outfit.stackleo.com',
-  },
-  {
     slug: 'helix',
     image: 'projects/helix.stackleo.com.png',
     tags: ['Next.js', 'TypeScript', 'Tailwind CSS', 'PostgreSQL', 'Prisma'],

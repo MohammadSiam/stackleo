@@ -139,7 +139,7 @@ export default function Hero() {
           transition={{ duration: 0.9, delay: 0.3 }}
           className="relative h-[500px] hidden lg:block"
         >
-          {/* Card 1 — Outfit POS (top-left, floats up) */}
+          {/* Card 1 — Helix Commerce (top-left, floats up) */}
           <motion.div
             animate={{ y: [0, -12, 0] }}
             transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
@@ -147,20 +147,16 @@ export default function Hero() {
               isDark ? 'bg-ink-700/95 border-purple-500/20' : 'bg-white border-gray-200 shadow-xl'
             }`}
           >
-            <div className="text-[0.65rem] font-bold tracking-widest uppercase text-orange-400 mb-2">{h.liveProduct}</div>
+            <div className="text-[0.65rem] font-bold tracking-widest uppercase text-orange-400 mb-2">{h.inHouse}</div>
             <div className={`font-display font-bold text-sm mb-1 ${isDark ? 'text-white' : 'text-gray-900'}`}>
-              Outfit POS
+              Helix Commerce
             </div>
             <div className={`text-xs mb-3 ${isDark ? 'text-white/40' : 'text-gray-500'}`}>
-              {h.outfitDesc}
-            </div>
-            <div className="flex gap-1.5 mb-3">
-              <span className="text-[0.65rem] font-bold px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-400">Next.js</span>
-              <span className="text-[0.65rem] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-400">PostgreSQL</span>
+              {h.helixDesc}
             </div>
             <div className="flex gap-1.5">
-              <span className="text-[0.65rem] font-bold px-1.5 py-0.5 rounded bg-green-500/15 text-green-400">{h.live}</span>
-              <span className={`text-[0.65rem] ${isDark ? 'text-white/25' : 'text-gray-400'}`}>outfit.stackleo.com</span>
+              <span className="text-[0.65rem] font-bold px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-400">Next.js</span>
+              <span className="text-[0.65rem] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-400">PostgreSQL</span>
             </div>
           </motion.div>
 
@@ -201,14 +197,14 @@ export default function Hero() {
                 </div>
               </div>
               <div className="text-right">
-                <div className="font-display font-black text-2xl grad-text">2</div>
+                <div className="font-display font-black text-2xl grad-text">1</div>
                 <div className={`text-xs ${isDark ? 'text-white/30' : 'text-gray-400'}`}>{h.productsLive}</div>
               </div>
             </div>
 
             <div className={`mt-3 pt-3 border-t flex justify-between items-center ${isDark ? 'border-white/[0.08]' : 'border-gray-100'}`}>
               <span className="text-[0.65rem] font-bold px-1.5 py-0.5 rounded bg-green-500/15 text-green-400">
-                {h.bothOnline}
+                {h.online}
               </span>
               <span className={`text-xs ${isDark ? 'text-white/25' : 'text-gray-300'}`}>stackleo.com</span>
             </div>

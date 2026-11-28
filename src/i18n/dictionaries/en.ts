@@ -38,13 +38,14 @@ const en = {
     tagline: ['Founded 2024', 'Bangladesh-based', 'Modern Tech Stack', 'Agile Delivery'],
     liveProduct: 'Live Product',
     live: '✓ Live',
-    outfitDesc: 'Fashion retail billing & inventory',
+    inHouse: 'In-house Product',
+    helixDesc: 'Multi-vendor e-commerce platform',
     lendenDesc: 'IT shop billing & stock management',
     companyDesc: 'Bangladesh-based software company',
     founder: 'Founder',
     founderName: 'Mohammad Siam',
-    productsLive: 'Products Live',
-    bothOnline: '✓ Both Products Online',
+    productsLive: 'Product Live',
+    online: '✓ LenDen is online',
   },
 
   about: {
@@ -65,8 +66,8 @@ const en = {
 
   team: {
     pill: 'The Team',
-    title: "Who's Behind",
     website: 'Website',
+    title: "Who's Behind",
     desc: 'Led by a hands-on founder who stays involved in every project — backed by a skilled team of developers, designers, and marketers.',
     members: {
       siam: { name: 'Mohammad Siam', role: 'Founder & CEO', sub: 'Full-Stack Engineer · Project Lead' },
@@ -141,18 +142,6 @@ const en = {
     live: 'View Live Site →',
     productPage: 'See Product Page →',
     projects: {
-      outfit: {
-        cat: 'Retail / POS',
-        label: 'In-house SaaS Product',
-        name: 'Outfit — Point of Sale System',
-        desc: 'A modern POS system built for fashion retail stores — fast billing, inventory management, and sales reporting in one place.',
-        longDesc:
-          'Outfit is a purpose-built Point of Sale system for fashion retail businesses. It streamlines the entire sales workflow — from product management and barcode scanning to invoice generation and daily sales reports. The system includes an inventory module with low-stock alerts, a customer management panel, and a clean cashier interface designed for speed at the counter.',
-        problem:
-          'Fashion retailers in Bangladesh were managing inventory, billing, and staff operations on spreadsheets and paper. There was no affordable POS built for the specific needs of local fashion stores — sizing variations, multi-branch stock, and fast counter billing.',
-        features: ['Barcode-based billing', 'Real-time inventory tracking', 'Staff roles & permissions', 'Daily sales reports'],
-        impact: 'Fast billing · inventory tracking · sales reports',
-      },
       helix: {
         cat: 'E-Commerce / SaaS',
         label: 'In-house SaaS Product',
