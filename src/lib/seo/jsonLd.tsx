@@ -25,6 +25,7 @@ export function organization(t: Dictionary): Node {
     name: SITE.name,
     url: SITE.url,
     logo: `${SITE.url}/logo.svg`,
+    image: `${SITE.url}/opengraph-image`,
     description: t.meta.description,
     slogan: t.footer.tagline,
     foundingDate: SITE.foundingYear,
