@@ -5,6 +5,8 @@ import Footer from '@/components/layout/Footer'
 import LendenLanding from '@/components/lenden/LendenLanding'
 import { getDictionary } from '@/i18n/get-dictionary'
 import { hasLocale, localePath } from '@/i18n/config'
+import { SITE } from '@/lib/site'
+import { JsonLd, breadcrumb, faqPage, lendenApp, organization, pageUrl } from '@/lib/seo/jsonLd'
 
 export async function generateMetadata({ params }: PageProps<'/[lang]/lenden'>): Promise<Metadata> {
   const { lang } = await params
@@ -39,26 +41,21 @@ export async function generateMetadata({ params }: PageProps<'/[lang]/lenden'>):
 export default async function LendenPage({ params }: PageProps<'/[lang]/lenden'>) {
   const { lang } = await params
   if (!hasLocale(lang)) notFound()
-  const { meta } = (await getDictionary(lang)).lenden
-
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: 'LenDen',
-    applicationCategory: 'BusinessApplication',
-    operatingSystem: 'Web, Android, iOS',
-    description: meta.description,
-    url: `https://stackleo.com${localePath(lang, '/lenden')}`,
-    inLanguage: lang,
-    publisher: { '@type': 'Organization', name: 'StackLeo', url: 'https://stackleo.com' },
-  }
+  const t = await getDictionary(lang)
+  const url = pageUrl(lang, '/lenden')
+  const graph = [
+    lendenApp(lang, t),
+    organization(t),
+    faqPage(url, t.lenden.faq.items),
+    breadcrumb(url, [
+      { name: SITE.name, url: pageUrl(lang, '/') },
+      { name: 'LenDen', url },
+    ]),
+  ]
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
-      />
+      <JsonLd graph={graph} />
       <Nav />
       <main>
         <LendenLanding />

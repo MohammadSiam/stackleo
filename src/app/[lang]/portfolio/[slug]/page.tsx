@@ -7,6 +7,8 @@ import Footer from '@/components/layout/Footer'
 import { projects, getProjectBySlug } from '@/lib/data/portfolio'
 import { getDictionary } from '@/i18n/get-dictionary'
 import { hasLocale, localePath } from '@/i18n/config'
+import { SITE } from '@/lib/site'
+import { JsonLd, breadcrumb, organization, pageUrl, project as projectLd } from '@/lib/seo/jsonLd'
 
 type Props = PageProps<'/[lang]/portfolio/[slug]'>
 
@@ -35,12 +37,24 @@ export default async function PortfolioDetailPage({ params }: Props) {
   const project = getProjectBySlug(slug)
   if (!project || !hasLocale(lang)) notFound()
 
-  const pf = (await getDictionary(lang)).portfolio
+  const t = await getDictionary(lang)
+  const pf = t.portfolio
+  const url = pageUrl(lang, `/portfolio/${project.slug}`)
+  const graph = [
+    projectLd(lang, t, project),
+    organization(t),
+    breadcrumb(url, [
+      { name: SITE.name, url: pageUrl(lang, '/') },
+      { name: pf.pill, url: pageUrl(lang, '/#portfolio') },
+      { name: pf.projects[project.slug].name, url },
+    ]),
+  ]
   const { image, tags, liveUrl, page } = project
   const { cat, label, name, longDesc, problem, features, impact } = pf.projects[project.slug]
 
   return (
     <>
+      <JsonLd graph={graph} />
       <Nav />
       <main className="pt-[70px] min-h-screen bg-page">
         <div className="max-w-[960px] mx-auto px-[5%] py-16">

@@ -174,6 +174,22 @@ const en = {
     },
   },
 
+  faq: {
+    pill: 'FAQ',
+    title: 'Questions about',
+    titleGrad: 'StackLeo',
+    items: [
+      { q: 'What does StackLeo do?', a: 'StackLeo is a software company in Dhaka, Bangladesh. We build SaaS products, web applications, mobile apps and custom software for businesses in Bangladesh and around the world.' },
+      { q: 'Where is StackLeo based?', a: 'Our team is in Dhaka, Bangladesh. We work with clients in Bangladesh and abroad, remotely, by call, email and WhatsApp.' },
+      { q: 'Who runs StackLeo?', a: 'StackLeo was founded in 2024 by Mohammad Siam, Founder and CEO. Mojammel Joy is Co-Founder and CTO.' },
+      { q: 'Which technologies do you use?', a: 'Mostly React, Next.js, NestJS, TypeScript and PostgreSQL, deployed with Docker on cloud servers.' },
+      { q: 'How much does a software project cost?', a: 'It depends on the scope. We start with a free 30-minute discovery call, then send a written proposal with milestones, timeline and price.' },
+      { q: 'How fast do you reply?', a: 'Within 24 hours. You can email hello@stackleo.com, call +880 1913-519903 or message us on WhatsApp.' },
+      { q: 'Do you have your own products?', a: 'Yes. LenDen is our POS and inventory software for IT and electronics shops in Bangladesh, with a 7-day free trial.' },
+      { q: 'Do you support the software after launch?', a: 'Yes. Every project comes with documentation, and we offer maintenance and support plans after launch.' },
+    ],
+  },
+
   cta: {
     badge: "🚀 Let's Collaborate",
     title: "Let's Build the",

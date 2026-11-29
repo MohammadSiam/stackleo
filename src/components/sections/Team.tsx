@@ -5,38 +5,9 @@ import MView from "@/components/ui/MView";
 import Pill from "@/components/ui/Pill";
 import { useTheme } from "@/lib/theme";
 import { useI18n } from "@/i18n/I18nProvider";
-import type { Dictionary } from "@/i18n/dictionaries/en";
+import { team as baseMembers, type TeamMember } from "@/lib/data/team";
 
-type Member = {
-  key: keyof Dictionary["team"]["members"];
-  initials: string;
-  gradient: string;
-  skills: string[];
-  linkedin?: string;
-  website?: string;
-  photo?: string;
-};
-
-const baseMembers: Member[] = [
-  {
-    key: "siam",
-    initials: "MS",
-    gradient: "#E84A00,#FFB800",
-    skills: [],
-    linkedin: "https://www.linkedin.com/in/siamk417/",
-    website: "https://mohammadsiam.stackleo.com/",
-    photo: "/team/mohammad-siam.png",
-  },
-  {
-    key: "mojammel",
-    initials: "MH",
-    gradient: "#10B981,#38BDF8",
-    skills: [],
-    linkedin: "https://www.linkedin.com/in/md-mojammel-haque-17858916a/",
-    website: "https://mojammeljoy.stackleo.com/",
-    photo: "/team/mojammel.png",
-  },
-];
+type Member = TeamMember;
 
 function Avatar({
   m,
