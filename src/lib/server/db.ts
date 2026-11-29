@@ -22,6 +22,24 @@ const MIGRATIONS = [
    );
    CREATE INDEX chats_created_at ON chats (created_at);
    CREATE INDEX chats_conversation ON chats (conversation_id, created_at);`,
+  `CREATE TABLE knowledge_files (
+     id INTEGER PRIMARY KEY,
+     name TEXT NOT NULL,
+     size INTEGER NOT NULL,
+     status TEXT NOT NULL,
+     enabled INTEGER NOT NULL DEFAULT 1,
+     model TEXT NOT NULL,
+     error TEXT,
+     created_at INTEGER NOT NULL
+   );
+   CREATE TABLE knowledge_chunks (
+     id INTEGER PRIMARY KEY,
+     file_id INTEGER NOT NULL REFERENCES knowledge_files (id) ON DELETE CASCADE,
+     idx INTEGER NOT NULL,
+     text TEXT NOT NULL,
+     embedding BLOB
+   );
+   CREATE INDEX knowledge_chunks_file ON knowledge_chunks (file_id, idx);`,
 ]
 
 let db: Database.Database | null = null

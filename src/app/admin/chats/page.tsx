@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { requireAdmin } from '@/lib/server/adminAuth'
 import { CHATS_PER_PAGE, listChats } from '@/lib/server/chatLog'
-import { logout } from '../actions'
+import AdminNav from '../AdminNav'
 
 export const metadata: Metadata = { title: 'Chats' }
 
@@ -33,6 +33,7 @@ export default async function ChatsPage({ searchParams }: PageProps<'/admin/chat
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-6">
+      <AdminNav current="/admin/chats" />
       <header className="mb-5 flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-xl font-bold">Chats</h1>
         <form action="/admin/chats" className="flex gap-2">
@@ -44,9 +45,6 @@ export default async function ChatsPage({ searchParams }: PageProps<'/admin/chat
             className="w-60 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-500"
           />
           <button className="rounded-lg bg-gray-900 px-3 py-2 text-sm font-medium text-white">Search</button>
-        </form>
-        <form action={logout}>
-          <button className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">Log out</button>
         </form>
       </header>
 

@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
+import { SITE } from '@/lib/site'
 import './admin.css'
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE.url),
   title: { default: 'Admin', template: '%s | StackLeo Admin' },
   robots: { index: false, follow: false },
 }
