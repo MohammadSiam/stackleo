@@ -26,7 +26,7 @@ function Avatar({
       }
     >
       {m.photo ? (
-        <Image src={m.photo} alt={m.name} fill className="object-bottom" />
+        <Image src={m.photo} alt={m.name} fill sizes="112px" className="object-bottom" />
       ) : (
         m.initials
       )}

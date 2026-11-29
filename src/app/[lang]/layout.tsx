@@ -91,6 +91,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
       lang={lang}
       className={`${outfit.variable} ${dmSans.variable} ${hindSiliguri.variable} scroll-smooth`}
       data-theme="dark"
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <body className="bg-ink-900 text-gray-100 font-body antialiased" suppressHydrationWarning>
