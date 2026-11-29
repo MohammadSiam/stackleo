@@ -36,17 +36,44 @@ export default function Nav() {
     return () => window.removeEventListener('scroll', handler)
   }, [])
 
+  // Escape closes the mobile menu, like a tap outside it
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuOpen])
+
   const handleLink = (id: string) => {
+    const wasOpen = menuOpen
     setMenuOpen(false)
-    if (path === '/') {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
-    } else {
+    if (path !== '/') {
       router.push(href(`/#${id}`))
+      return
     }
+    const el = document.getElementById(id)
+    if (!el) return
+    // Scroll after the mobile menu has folded away: its height change cancels a smooth scroll already under way
+    window.setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), wasOpen ? 300 : 0)
   }
 
   return (
     <header className="fixed top-0 left-0 right-0 z-[100]">
+      {/* Tap outside the open mobile menu to close it */}
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            key="menu-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setMenuOpen(false)}
+            className="lg:hidden fixed inset-0 bg-black/40"
+            aria-hidden="true"
+          />
+        )}
+      </AnimatePresence>
       <motion.nav
         initial={{ y: -80 }}
         animate={{ y: 0 }}

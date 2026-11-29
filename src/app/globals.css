@@ -170,6 +170,11 @@ body {
   overflow-x: clip;
 }
 
+/* Land below the fixed 70px header when scrolling to a section */
+section[id] {
+  scroll-margin-top: 70px;
+}
+
 body {
   background-color: var(--theme-bg-page);
   color: var(--theme-fg);
