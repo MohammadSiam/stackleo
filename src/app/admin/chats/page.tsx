@@ -13,28 +13,12 @@ import {
 } from '@/lib/server/chatLog'
 import { chunkKey, resolveChunks, type ResolvedChunk } from '@/lib/server/knowledge'
 import AdminShell from '../AdminShell'
+import { exportHref, href, parseParams } from './params'
 
 export const metadata: Metadata = { title: 'Chats' }
 
 const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', dateStyle: 'medium', timeStyle: 'short' })
 
-// v = one visitor's history, c = one conversation (chats saved before visitor ids)
-type Params = { q: string; v: string; c: string; src: ChatSourceFilter; page: number }
-
-function first(value: string | string[] | undefined): string {
-  return (Array.isArray(value) ? value[0] : value)?.trim() ?? ''
-}
-
-function href(p: Params): string {
-  const sp = new URLSearchParams()
-  if (p.q) sp.set('q', p.q)
-  if (p.v) sp.set('v', p.v)
-  if (p.c) sp.set('c', p.c)
-  if (p.src !== 'all') sp.set('src', p.src)
-  if (p.page > 1) sp.set('page', String(p.page))
-  const qs = sp.toString()
-  return qs ? `/admin/chats?${qs}` : '/admin/chats'
-}
 
 function sourcesOf(row: ChatRow): ChatSource[] {
   if (!row.sources) return []
@@ -152,14 +136,7 @@ export default async function ChatsPage({ searchParams }: PageProps<'/admin/chat
   await requireAdmin()
 
   const sp = await searchParams
-  const srcParam = first(sp.src)
-  const params: Params = {
-    q: first(sp.q).slice(0, 200),
-    v: first(sp.v).slice(0, 64),
-    c: first(sp.c).slice(0, 64),
-    src: srcParam === 'files' || srcParam === 'site' ? srcParam : 'all',
-    page: Math.max(1, Number.parseInt(first(sp.page), 10) || 1),
-  }
+  const params = parseParams(sp)
   const focused = Boolean(params.v || params.c)
   const { rows, total } = listChats({
     q: focused ? '' : params.q,
@@ -235,6 +212,20 @@ export default async function ChatsPage({ searchParams }: PageProps<'/admin/chat
             />
             <button className="grad-bg rounded-xl px-4 py-2 text-sm font-semibold text-white">Search</button>
           </form>
+        </div>
+      )}
+
+      {total > 0 && (
+        <div className="text-muted mb-4 flex flex-wrap items-center gap-2 text-xs">
+          <span>Download these {total} chats as .txt:</span>
+          {/* Plain links: the browser saves the file the route sends as an attachment */}
+          <a href={exportHref(params, 'qa')} className="border-line bg-card rounded-lg border px-2.5 py-1 font-semibold text-orange-500 hover:border-orange-500">
+            Questions + answers
+          </a>
+          <a href={exportHref(params, 'questions')} className="border-line bg-card rounded-lg border px-2.5 py-1 font-semibold text-orange-500 hover:border-orange-500">
+            Questions only
+          </a>
+          <span>Check and correct the file before uploading it to Knowledge.</span>
         </div>
       )}
 

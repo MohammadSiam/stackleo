@@ -71,6 +71,10 @@ export default function UploadForm() {
         <p className="text-muted w-full text-xs">
           Don’t put private data in these files: on the free Gemini tier, Google may see the text.
         </p>
+        <p className="text-muted w-full text-xs">
+          Uploading a chat export? Fix wrong answers and remove names or numbers first, or the bot will repeat its own
+          mistakes as facts.
+        </p>
       </div>
     </form>
   )

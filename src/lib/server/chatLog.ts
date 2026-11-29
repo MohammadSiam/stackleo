@@ -68,23 +68,11 @@ export function logChat(entry: {
 
 export const CHATS_PER_PAGE = 50
 
-// Newest first; one visitor's or one conversation's history reads oldest first, like the chat itself
-export function listChats({
-  q,
-  visitor,
-  conversation,
-  source,
-  page,
-}: {
-  q: string
-  visitor: string
-  conversation: string
-  source: ChatSourceFilter
-  page: number
-}): { rows: ChatRow[]; total: number } {
-  const db = getDb()
+export type ChatFilter = { q: string; visitor: string; conversation: string; source: ChatSourceFilter }
+
+function whereClause({ q, visitor, conversation, source }: ChatFilter): { clause: string; args: string[] } {
   const where: string[] = []
-  const args: (string | number)[] = []
+  const args: string[] = []
   if (visitor) {
     where.push('visitor_id = ?')
     args.push(visitor)
@@ -100,14 +88,30 @@ export function listChats({
     where.push(`(question LIKE ? ESCAPE '\\' OR answer LIKE ? ESCAPE '\\')`)
     args.push(like, like)
   }
-  const clause = where.length ? `WHERE ${where.join(' AND ')}` : ''
-  const order = visitor || conversation ? 'ASC' : 'DESC'
+  return { clause: where.length ? `WHERE ${where.join(' AND ')}` : '', args }
+}
+
+// Newest first; one visitor's or one conversation's history reads oldest first, like the chat itself
+export function listChats(filter: ChatFilter & { page: number }): { rows: ChatRow[]; total: number } {
+  const db = getDb()
+  const { clause, args } = whereClause(filter)
+  const order = filter.visitor || filter.conversation ? 'ASC' : 'DESC'
 
   const { total } = db.prepare(`SELECT COUNT(*) AS total FROM chats ${clause}`).get(...args) as { total: number }
   const rows = db
     .prepare(`SELECT * FROM chats ${clause} ORDER BY created_at ${order} LIMIT ? OFFSET ?`)
-    .all(...args, CHATS_PER_PAGE, (page - 1) * CHATS_PER_PAGE) as ChatRow[]
+    .all(...args, CHATS_PER_PAGE, (filter.page - 1) * CHATS_PER_PAGE) as ChatRow[]
   return { rows, total }
+}
+
+export const EXPORT_LIMIT = 5000
+
+// Oldest first, for the admin's .txt download
+export function exportChats(filter: ChatFilter): ChatRow[] {
+  const { clause, args } = whereClause(filter)
+  return getDb()
+    .prepare(`SELECT * FROM chats ${clause} ORDER BY created_at ASC LIMIT ?`)
+    .all(...args, EXPORT_LIMIT) as ChatRow[]
 }
 
 // How many questions each visitor has asked in all, for the "N questions" link on each card
