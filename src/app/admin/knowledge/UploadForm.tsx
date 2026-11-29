@@ -1,40 +1,77 @@
 'use client'
 
-import { useActionState, useRef } from 'react'
+import { useActionState, useRef, useState } from 'react'
 import { upload, type UploadState } from './actions'
 
 export default function UploadForm() {
   const formRef = useRef<HTMLFormElement>(null)
-  const [state, action, pending] = useActionState<UploadState, FormData>(async (prev, form) => {
-    const next = await upload(prev, form)
-    if (next.done) formRef.current?.reset()
-    return next
-  }, { error: null, done: null })
+  const [chosen, setChosen] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const [state, action, pending] = useActionState<UploadState, FormData>(
+    async (prev, form) => {
+      const next = await upload(prev, form)
+      if (next.done) {
+        formRef.current?.reset()
+        setChosen(null)
+      }
+      return next
+    },
+    { error: null, done: null },
+  )
 
   return (
-    <form ref={formRef} action={action} className="rounded-xl border border-gray-200 bg-white p-4">
-      <div className="flex flex-wrap items-center gap-3">
+    <form ref={formRef} action={action} className="border-line bg-panel rounded-2xl border p-4 md:p-5">
+      {/* The file input covers the whole box, so dropping a file anywhere on it works natively */}
+      <label
+        className={`relative flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors ${
+          dragging ? 'border-accent bg-accent-soft' : 'border-line hover:border-accent bg-panel-2'
+        }`}
+        onDragEnter={() => setDragging(true)}
+        onDragLeave={() => setDragging(false)}
+        onDrop={() => setDragging(false)}
+      >
         <input
           name="file"
           type="file"
           accept=".txt,text/plain"
           required
-          className="min-w-0 flex-1 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm"
+          onChange={(e) => setChosen(e.target.files?.[0]?.name ?? null)}
+          className="absolute inset-0 cursor-pointer opacity-0"
         />
+        <svg
+          viewBox="0 0 24 24"
+          className="text-accent mb-1 h-8 w-8"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.8}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+        </svg>
+        {chosen ? (
+          <span className="text-sm font-semibold break-all">{chosen}</span>
+        ) : (
+          <span className="text-sm font-semibold">Drop a .txt file here, or click to choose</span>
+        )}
+        <span className="text-muted text-xs">UTF-8 text, up to 1 MB. The same name replaces the old file once ready.</span>
+      </label>
+
+      <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          disabled={pending}
-          className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
+          disabled={pending || !chosen}
+          className="grad-bg rounded-xl px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
         >
           {pending ? 'Uploading…' : 'Upload'}
         </button>
+        {state.error && <p className="text-sm text-red-500">{state.error}</p>}
+        {state.done && <p className="text-sm text-green-600">Added “{state.done}”. Processing has started.</p>}
+        <p className="text-muted w-full text-xs">
+          Don’t put private data in these files: on the free Gemini tier, Google may see the text.
+        </p>
       </div>
-      <p className="mt-2 text-xs text-gray-500">
-        Plain .txt in UTF-8, up to 1 MB. Uploading a file with the same name replaces the old one once the new one is
-        ready. Don’t put private data here: the free Gemini tier may let Google see it.
-      </p>
-      {state.error && <p className="mt-2 text-sm text-red-600">{state.error}</p>}
-      {state.done && <p className="mt-2 text-sm text-green-700">Added “{state.done}”. It is being processed.</p>}
     </form>
   )
 }

@@ -188,7 +188,12 @@ export async function POST(req: Request) {
             question,
             answer,
             status,
-            sources: notes.map(({ name, idx, score }) => ({ name, idx, score: Math.round(score * 1000) / 1000 })),
+            sources: notes.map(({ fileId, name, idx, score }) => ({
+              fileId,
+              name,
+              idx,
+              score: Math.round(score * 1000) / 1000,
+            })),
           })
       }
     },

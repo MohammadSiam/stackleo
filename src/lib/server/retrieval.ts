@@ -10,7 +10,7 @@ const MIN_SCORE = 0.6
 const MAX_GAP = 0.1
 
 type Entry = { fileId: number; name: string; idx: number; text: string; vec: Float32Array }
-export type Note = { name: string; idx: number; text: string; score: number }
+export type Note = { fileId: number; name: string; idx: number; text: string; score: number }
 
 // Vectors of every chunk in use, held in memory and reloaded only when the files change
 const cache = shared('knowledgeCache', () => ({ version: '', entries: [] as Entry[] }))
@@ -46,7 +46,7 @@ export async function findNotes(question: string): Promise<Note[]> {
 
   const [q] = await embed([queryPrompt(question)], 'query')
   const ranked = all
-    .map((e) => ({ name: e.name, idx: e.idx, text: e.text, score: dot(q, e.vec) }))
+    .map((e) => ({ fileId: e.fileId, name: e.name, idx: e.idx, text: e.text, score: dot(q, e.vec) }))
     .sort((a, b) => b.score - a.score)
   const floor = Math.max(MIN_SCORE, (ranked[0]?.score ?? 0) - MAX_GAP)
   return ranked.filter((n) => n.score >= floor).slice(0, TOP_K)

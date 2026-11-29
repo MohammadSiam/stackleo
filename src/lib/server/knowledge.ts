@@ -60,6 +60,34 @@ export function fileChunks(id: number): { name: string; chunks: { idx: number; t
   return { name: file.name, chunks }
 }
 
+export type ResolvedChunk = { fileId: number; text: string; changed: boolean }
+
+// Finds the chunk a saved answer used. A replaced file has a new id, so it falls back to the
+// current file of the same name and marks the result as changed
+export function resolveChunks(refs: { fileId?: number; name: string; idx: number }[]): Map<string, ResolvedChunk> {
+  const db = getDb()
+  const byId = db.prepare('SELECT text FROM knowledge_chunks WHERE file_id = ? AND idx = ?')
+  const byName = db.prepare(
+    `SELECT c.file_id AS fileId, c.text FROM knowledge_chunks c JOIN knowledge_files f ON f.id = c.file_id
+     WHERE f.name = ? AND c.idx = ? ORDER BY f.id DESC LIMIT 1`,
+  )
+  const out = new Map<string, ResolvedChunk>()
+  for (const r of refs) {
+    const key = chunkKey(r)
+    if (out.has(key)) continue
+    const exact = r.fileId ? (byId.get(r.fileId, r.idx) as { text: string } | undefined) : undefined
+    if (exact && r.fileId) {
+      out.set(key, { fileId: r.fileId, text: exact.text, changed: false })
+      continue
+    }
+    const latest = byName.get(r.name, r.idx) as { fileId: number; text: string } | undefined
+    if (latest) out.set(key, { ...latest, changed: true })
+  }
+  return out
+}
+
+export const chunkKey = (r: { fileId?: number; name: string; idx: number }) => `${r.fileId ?? r.name}:${r.idx}`
+
 export function addFile(name: string, text: string): { error: string } | { id: number } {
   const chunks = chunkText(text)
   if (chunks.length === 0) return { error: 'The file has no text.' }

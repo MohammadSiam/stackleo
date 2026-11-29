@@ -3,11 +3,11 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireAdmin } from '@/lib/server/adminAuth'
 import { fileChunks } from '@/lib/server/knowledge'
-import AdminNav from '../../AdminNav'
+import AdminShell from '../../AdminShell'
 
 export const metadata: Metadata = { title: 'Knowledge file' }
 
-// Shows how a file was cut into chunks, to check what the bot will read
+// Shows how a file was cut into chunks; an answer's "Open in file" link lands on its chunk
 export default async function KnowledgeFilePage({ params }: PageProps<'/admin/knowledge/[id]'>) {
   await requireAdmin()
   const id = Number((await params).id)
@@ -15,22 +15,31 @@ export default async function KnowledgeFilePage({ params }: PageProps<'/admin/kn
   if (!data) notFound()
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-6">
-      <AdminNav current="/admin/knowledge" />
-      <Link href="/admin/knowledge" className="text-sm text-orange-700 underline">
+    <AdminShell
+      current="/admin/knowledge"
+      title={data.name}
+      subtitle={`${data.chunks.length} ${data.chunks.length === 1 ? 'chunk' : 'chunks'}. Each one repeats the last few lines of the one before, so no fact is cut in half.`}
+    >
+      <Link href="/admin/knowledge" className="text-accent-text mb-4 inline-block text-sm font-semibold hover:underline">
         ← All files
       </Link>
-      <h1 className="mt-2 mb-4 text-xl font-bold break-all">{data.name}</h1>
       <ol className="flex flex-col gap-3">
         {data.chunks.map((c) => (
-          <li key={c.idx} className="rounded-xl border border-gray-200 bg-white p-4">
-            <div className="mb-2 text-xs text-gray-500">
-              Chunk {c.idx + 1} {c.embedded ? '' : '· not processed yet'}
+          <li
+            key={c.idx}
+            id={`chunk-${c.idx + 1}`}
+            className="chunk border-line bg-panel rounded-2xl border p-4 md:p-5"
+          >
+            <div className="mb-2 flex items-center gap-2">
+              <span className="bg-accent-soft text-accent-text rounded-full px-2.5 py-0.5 text-xs font-bold">
+                Chunk {c.idx + 1}
+              </span>
+              {!c.embedded && <span className="text-muted text-xs">not processed yet</span>}
             </div>
-            <p className="text-sm whitespace-pre-wrap">{c.text}</p>
+            <p className="text-sm leading-relaxed whitespace-pre-wrap">{c.text}</p>
           </li>
         ))}
       </ol>
-    </main>
+    </AdminShell>
   )
 }

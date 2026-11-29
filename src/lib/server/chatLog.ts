@@ -20,7 +20,10 @@ export type ChatRow = {
   sources: string | null
 }
 
-export type ChatSource = { name: string; idx: number; score: number }
+// fileId is missing on chats saved before it was recorded
+export type ChatSource = { fileId?: number; name: string; idx: number; score: number }
+
+export type ChatSourceFilter = 'all' | 'files' | 'site'
 
 // Raw IPs are never stored; the hash still groups one visitor's chats
 function hashIp(ip: string): string {
@@ -63,10 +66,17 @@ export function logChat(entry: {
 export const CHATS_PER_PAGE = 50
 
 // Newest first; one conversation reads oldest first, like the chat itself
-export function listChats({ q, conversation, page }: { q: string; conversation: string; page: number }): {
-  rows: ChatRow[]
-  total: number
-} {
+export function listChats({
+  q,
+  conversation,
+  source,
+  page,
+}: {
+  q: string
+  conversation: string
+  source: ChatSourceFilter
+  page: number
+}): { rows: ChatRow[]; total: number } {
   const db = getDb()
   const where: string[] = []
   const args: (string | number)[] = []
@@ -74,6 +84,8 @@ export function listChats({ q, conversation, page }: { q: string; conversation: 
     where.push('conversation_id = ?')
     args.push(conversation)
   }
+  if (source === 'files') where.push('sources IS NOT NULL')
+  if (source === 'site') where.push('sources IS NULL')
   if (q) {
     const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
     where.push(`(question LIKE ? ESCAPE '\\' OR answer LIKE ? ESCAPE '\\')`)
@@ -87,4 +99,23 @@ export function listChats({ q, conversation, page }: { q: string; conversation: 
     .prepare(`SELECT * FROM chats ${clause} ORDER BY created_at ${order} LIMIT ? OFFSET ?`)
     .all(...args, CHATS_PER_PAGE, (page - 1) * CHATS_PER_PAGE) as ChatRow[]
   return { rows, total }
+}
+
+// Midnight in Dhaka (UTC+6, no daylight saving) as a timestamp
+function dhakaMidnight(now: number): number {
+  const offset = 6 * 3_600_000
+  return Math.floor((now + offset) / DAY) * DAY - offset
+}
+
+export function chatStats(): { today: number; total: number; fromFiles: number; siteOnly: number } {
+  return getDb()
+    .prepare(
+      `SELECT
+         COALESCE(SUM(created_at >= ?), 0) AS today,
+         COUNT(*) AS total,
+         COALESCE(SUM(sources IS NOT NULL), 0) AS fromFiles,
+         COALESCE(SUM(sources IS NULL), 0) AS siteOnly
+       FROM chats`,
+    )
+    .get(dhakaMidnight(Date.now())) as { today: number; total: number; fromFiles: number; siteOnly: number }
 }
