@@ -10,7 +10,7 @@ export default async function LoginPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
-      <div className="border-line bg-panel w-full max-w-sm rounded-2xl border p-6 shadow-xl shadow-black/5">
+      <div className="border-line bg-card w-full max-w-sm rounded-2xl border p-6 shadow-xl shadow-black/5">
         <div className="mb-6 flex items-center gap-3">
           <span className="grad-bg flex h-10 w-10 items-center justify-center rounded-xl font-bold text-white">S</span>
           <div className="leading-tight">

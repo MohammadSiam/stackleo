@@ -20,7 +20,7 @@ export default async function KnowledgeFilePage({ params }: PageProps<'/admin/kn
       title={data.name}
       subtitle={`${data.chunks.length} ${data.chunks.length === 1 ? 'chunk' : 'chunks'}. Each one repeats the last few lines of the one before, so no fact is cut in half.`}
     >
-      <Link href="/admin/knowledge" className="text-accent-text mb-4 inline-block text-sm font-semibold hover:underline">
+      <Link href="/admin/knowledge" className="text-orange-500 mb-4 inline-block text-sm font-semibold hover:underline">
         ← All files
       </Link>
       <ol className="flex flex-col gap-3">
@@ -28,10 +28,10 @@ export default async function KnowledgeFilePage({ params }: PageProps<'/admin/kn
           <li
             key={c.idx}
             id={`chunk-${c.idx + 1}`}
-            className="chunk border-line bg-panel rounded-2xl border p-4 md:p-5"
+            className="border-line bg-card target:border-orange-500 target:ring-2 target:ring-orange-500/40 scroll-mt-6 rounded-2xl border p-4 md:p-5"
           >
             <div className="mb-2 flex items-center gap-2">
-              <span className="bg-accent-soft text-accent-text rounded-full px-2.5 py-0.5 text-xs font-bold">
+              <span className="bg-icon-bg text-orange-500 rounded-full px-2.5 py-0.5 text-xs font-bold">
                 Chunk {c.idx + 1}
               </span>
               {!c.embedded && <span className="text-muted text-xs">not processed yet</span>}

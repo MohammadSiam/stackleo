@@ -18,7 +18,7 @@ const PILL = {
   blue: 'bg-blue-500/15 text-blue-500',
   red: 'bg-red-500/15 text-red-500',
   amber: 'bg-amber-500/15 text-amber-600',
-  gray: 'bg-panel-2 text-muted',
+  gray: 'bg-sect text-muted',
 }
 
 function status(f: KnowledgeFile): { label: string; tone: keyof typeof PILL } {
@@ -28,15 +28,15 @@ function status(f: KnowledgeFile): { label: string; tone: keyof typeof PILL } {
   return f.enabled ? { label: 'In use', tone: 'green' } : { label: 'Off', tone: 'gray' }
 }
 
-const btn = 'border-line hover:border-accent rounded-lg border px-3 py-1.5 text-sm font-medium'
+const btn = 'border-line hover:border-orange-500 rounded-lg border px-3 py-1.5 text-sm font-medium'
 
 function FileCard({ f }: { f: KnowledgeFile }) {
   const s = status(f)
   const progress = f.chunks ? Math.round((f.embedded / f.chunks) * 100) : 0
   return (
-    <li className="border-line bg-panel rounded-2xl border p-4 md:p-5">
+    <li className="border-line bg-card rounded-2xl border p-4 md:p-5">
       <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-        <div className="bg-accent-soft text-accent-text flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg">
+        <div className="bg-icon-bg text-orange-500 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg">
           📄
         </div>
         <div className="min-w-0 flex-1">
@@ -53,7 +53,7 @@ function FileCard({ f }: { f: KnowledgeFile }) {
           </div>
           {f.status === 'processing' && (
             <div className="mt-2 flex items-center gap-2">
-              <div className="bg-panel-2 h-1.5 flex-1 overflow-hidden rounded-full">
+              <div className="bg-sect h-1.5 flex-1 overflow-hidden rounded-full">
                 <div className="grad-bg h-full rounded-full transition-all" style={{ width: `${progress}%` }} />
               </div>
               <span className="text-muted text-xs">

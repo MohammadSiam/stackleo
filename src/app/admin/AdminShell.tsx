@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { logout } from './actions'
+import ThemeToggle from './ThemeToggle'
 
 const LINKS = [
   {
@@ -20,7 +21,7 @@ function Icon({ d }: { d: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-[18px] w-[18px] shrink-0"
+      className="h-4.5 w-4.5 shrink-0"
       fill="none"
       stroke="currentColor"
       strokeWidth={2}
@@ -47,7 +48,7 @@ export default function AdminShell({
 }) {
   return (
     <div className="min-h-screen md:flex">
-      <aside className="border-line bg-panel sticky top-0 z-10 flex items-center gap-2 border-b px-3 py-2 md:h-screen md:w-60 md:shrink-0 md:flex-col md:items-stretch md:gap-1 md:border-r md:border-b-0 md:px-4 md:py-6">
+      <aside className="border-line bg-card sticky top-0 z-10 flex items-center gap-2 border-b px-3 py-2 md:h-screen md:w-60 md:shrink-0 md:flex-col md:items-stretch md:gap-1 md:border-r md:border-b-0 md:px-4 md:py-6">
         <Link href="/admin/chats" className="mr-2 flex items-center gap-2 md:mr-0 md:mb-6 md:px-2">
           <span className="grad-bg flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold text-white">
             S
@@ -67,7 +68,7 @@ export default function AdminShell({
                 href={l.href}
                 aria-current={active ? 'page' : undefined}
                 className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                  active ? 'bg-accent-soft text-accent-text' : 'text-muted hover:bg-panel-2 hover:text-fg'
+                  active ? 'bg-icon-bg text-orange-500' : 'text-muted hover:bg-sect hover:text-fg'
                 }`}
               >
                 <Icon d={l.icon} />
@@ -77,8 +78,9 @@ export default function AdminShell({
           })}
         </nav>
 
+        <ThemeToggle />
         <form action={logout}>
-          <button className="text-muted hover:bg-panel-2 hover:text-fg flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium">
+          <button className="text-muted hover:bg-sect hover:text-fg flex items-center md:w-full gap-2.5 rounded-lg px-3 py-2 text-sm font-medium">
             <Icon d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
             <span className="hidden sm:inline">Log out</span>
           </button>

@@ -42,6 +42,8 @@ const MIGRATIONS = [
    );
    CREATE INDEX knowledge_chunks_file ON knowledge_chunks (file_id, idx);`,
   `ALTER TABLE chats ADD COLUMN sources TEXT;`,
+  `ALTER TABLE chats ADD COLUMN visitor_id TEXT;
+   CREATE INDEX chats_visitor ON chats (visitor_id, created_at);`,
 ]
 
 const conn = shared('db', () => ({ db: null as Database.Database | null }))

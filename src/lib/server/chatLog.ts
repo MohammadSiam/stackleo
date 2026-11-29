@@ -18,6 +18,7 @@ export type ChatRow = {
   answer: string
   status: ChatStatus
   sources: string | null
+  visitor_id: string | null
 }
 
 // fileId is missing on chats saved before it was recorded
@@ -31,6 +32,7 @@ function hashIp(ip: string): string {
 }
 
 export function logChat(entry: {
+  visitorId: string | null
   conversationId: string
   ip: string
   lang: string
@@ -43,10 +45,11 @@ export function logChat(entry: {
   const db = getDb()
   const now = Date.now()
   db.prepare(
-    `INSERT INTO chats (created_at, conversation_id, ip_hash, lang, model, question, answer, status, sources)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO chats (created_at, visitor_id, conversation_id, ip_hash, lang, model, question, answer, status, sources)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     now,
+    entry.visitorId,
     entry.conversationId,
     hashIp(entry.ip),
     entry.lang,
@@ -65,14 +68,16 @@ export function logChat(entry: {
 
 export const CHATS_PER_PAGE = 50
 
-// Newest first; one conversation reads oldest first, like the chat itself
+// Newest first; one visitor's or one conversation's history reads oldest first, like the chat itself
 export function listChats({
   q,
+  visitor,
   conversation,
   source,
   page,
 }: {
   q: string
+  visitor: string
   conversation: string
   source: ChatSourceFilter
   page: number
@@ -80,6 +85,10 @@ export function listChats({
   const db = getDb()
   const where: string[] = []
   const args: (string | number)[] = []
+  if (visitor) {
+    where.push('visitor_id = ?')
+    args.push(visitor)
+  }
   if (conversation) {
     where.push('conversation_id = ?')
     args.push(conversation)
@@ -92,13 +101,25 @@ export function listChats({
     args.push(like, like)
   }
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : ''
-  const order = conversation ? 'ASC' : 'DESC'
+  const order = visitor || conversation ? 'ASC' : 'DESC'
 
   const { total } = db.prepare(`SELECT COUNT(*) AS total FROM chats ${clause}`).get(...args) as { total: number }
   const rows = db
     .prepare(`SELECT * FROM chats ${clause} ORDER BY created_at ${order} LIMIT ? OFFSET ?`)
     .all(...args, CHATS_PER_PAGE, (page - 1) * CHATS_PER_PAGE) as ChatRow[]
   return { rows, total }
+}
+
+// How many questions each visitor has asked in all, for the "N questions" link on each card
+export function visitorCounts(ids: string[]): Map<string, number> {
+  const unique = [...new Set(ids)]
+  if (unique.length === 0) return new Map()
+  const rows = getDb()
+    .prepare(
+      `SELECT visitor_id AS id, COUNT(*) AS n FROM chats WHERE visitor_id IN (${unique.map(() => '?').join(',')}) GROUP BY visitor_id`,
+    )
+    .all(...unique) as { id: string; n: number }[]
+  return new Map(rows.map((r) => [r.id, r.n]))
 }
 
 // Midnight in Dhaka (UTC+6, no daylight saving) as a timestamp

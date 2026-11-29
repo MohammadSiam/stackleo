@@ -20,11 +20,11 @@ export default function UploadForm() {
   )
 
   return (
-    <form ref={formRef} action={action} className="border-line bg-panel rounded-2xl border p-4 md:p-5">
+    <form ref={formRef} action={action} className="border-line bg-card rounded-2xl border p-4 md:p-5">
       {/* The file input covers the whole box, so dropping a file anywhere on it works natively */}
       <label
         className={`relative flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors ${
-          dragging ? 'border-accent bg-accent-soft' : 'border-line hover:border-accent bg-panel-2'
+          dragging ? 'border-orange-500 bg-icon-bg' : 'border-line hover:border-orange-500 bg-sect'
         }`}
         onDragEnter={() => setDragging(true)}
         onDragLeave={() => setDragging(false)}
@@ -40,7 +40,7 @@ export default function UploadForm() {
         />
         <svg
           viewBox="0 0 24 24"
-          className="text-accent mb-1 h-8 w-8"
+          className="text-orange-500 mb-1 h-8 w-8"
           fill="none"
           stroke="currentColor"
           strokeWidth={1.8}

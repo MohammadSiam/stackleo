@@ -72,11 +72,18 @@ function parseMessages(body: unknown): Content[] | null {
   return messages.at(-1)?.role === 'user' ? messages : null
 }
 
-function parseMeta(body: unknown): { conversationId: string; lang: string } {
-  const { conversationId, lang } = (body ?? {}) as { conversationId?: unknown; lang?: unknown }
+const ID = /^[A-Za-z0-9-]{8,64}$/
+
+// visitorId is a random id the widget keeps in the browser, so one visitor's chats can be read together
+function parseMeta(body: unknown): { visitorId: string | null; conversationId: string; lang: string } {
+  const { visitorId, conversationId, lang } = (body ?? {}) as {
+    visitorId?: unknown
+    conversationId?: unknown
+    lang?: unknown
+  }
   return {
-    conversationId:
-      typeof conversationId === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(conversationId) ? conversationId : randomUUID(),
+    visitorId: typeof visitorId === 'string' && ID.test(visitorId) ? visitorId : null,
+    conversationId: typeof conversationId === 'string' && ID.test(conversationId) ? conversationId : randomUUID(),
     lang: lang === 'bn' ? 'bn' : 'en',
   }
 }
@@ -129,7 +136,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null)
   const contents = parseMessages(body)
   if (!contents) return fail('bad_request', 400)
-  const { conversationId, lang } = parseMeta(body)
+  const { visitorId, conversationId, lang } = parseMeta(body)
   const question = contents.at(-1)?.parts?.[0]?.text ?? ''
 
   const apiKey = process.env.GEMINI_API_KEY
@@ -181,6 +188,7 @@ export async function POST(req: Request) {
           controller.close()
         } catch {}
         if (answer.trim()) saveChat({
+            visitorId,
             conversationId,
             ip,
             lang,

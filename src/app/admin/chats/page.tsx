@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Fragment } from 'react'
 import { requireAdmin } from '@/lib/server/adminAuth'
 import {
   CHATS_PER_PAGE,
   chatStats,
   listChats,
+  visitorCounts,
   type ChatRow,
   type ChatSource,
   type ChatSourceFilter,
@@ -16,7 +18,8 @@ export const metadata: Metadata = { title: 'Chats' }
 
 const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', dateStyle: 'medium', timeStyle: 'short' })
 
-type Params = { q: string; c: string; src: ChatSourceFilter; page: number }
+// v = one visitor's history, c = one conversation (chats saved before visitor ids)
+type Params = { q: string; v: string; c: string; src: ChatSourceFilter; page: number }
 
 function first(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value)?.trim() ?? ''
@@ -25,6 +28,7 @@ function first(value: string | string[] | undefined): string {
 function href(p: Params): string {
   const sp = new URLSearchParams()
   if (p.q) sp.set('q', p.q)
+  if (p.v) sp.set('v', p.v)
   if (p.c) sp.set('c', p.c)
   if (p.src !== 'all') sp.set('src', p.src)
   if (p.page > 1) sp.set('page', String(p.page))
@@ -43,9 +47,9 @@ function sourcesOf(row: ChatRow): ChatSource[] {
 
 function Stat({ label, value, note, tone }: { label: string; value: number; note?: string; tone?: 'accent' }) {
   return (
-    <div className="border-line bg-panel rounded-2xl border p-4">
+    <div className="border-line bg-card rounded-2xl border p-4">
       <div className="text-muted text-xs font-medium tracking-wide uppercase">{label}</div>
-      <div className={`mt-1 text-2xl font-bold ${tone === 'accent' ? 'text-accent-text' : ''}`}>{value}</div>
+      <div className={`mt-1 text-2xl font-bold ${tone === 'accent' ? 'text-orange-500' : ''}`}>{value}</div>
       {note && <div className="text-muted mt-0.5 text-xs">{note}</div>}
     </div>
   )
@@ -54,27 +58,27 @@ function Stat({ label, value, note, tone }: { label: string; value: number; note
 function SourceChip({ source, chunk }: { source: ChatSource; chunk: ResolvedChunk | undefined }) {
   return (
     <details className="group w-full">
-      <summary className="border-line bg-panel hover:border-accent inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs select-none">
+      <summary className="list-none [&::-webkit-details-marker]:hidden border-line bg-card hover:border-orange-500 inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs select-none">
         <span aria-hidden="true">📄</span>
         <span className="font-medium break-all">{source.name}</span>
         <span className="text-muted">· chunk {source.idx + 1}</span>
-        <span className="text-accent-text font-semibold">{Math.round(source.score * 100)}%</span>
+        <span className="text-orange-500 font-semibold">{Math.round(source.score * 100)}%</span>
         <span className="text-muted transition-transform group-open:rotate-180" aria-hidden="true">
           ▾
         </span>
       </summary>
-      <div className="border-line bg-panel-2 mt-2 rounded-xl border p-3">
+      <div className="border-line bg-sect mt-2 rounded-xl border p-3">
         {chunk ? (
           <>
             {chunk.changed && (
-              <p className="text-accent-text mb-2 text-xs">
+              <p className="text-orange-500 mb-2 text-xs">
                 This file was replaced after the answer; showing the same chunk of the current version.
               </p>
             )}
             <p className="max-h-60 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap">{chunk.text}</p>
             <Link
               href={`/admin/knowledge/${chunk.fileId}#chunk-${source.idx + 1}`}
-              className="text-accent-text mt-2 inline-block text-xs font-semibold hover:underline"
+              className="text-orange-500 mt-2 inline-block text-xs font-semibold hover:underline"
             >
               Open in file →
             </Link>
@@ -90,28 +94,27 @@ function SourceChip({ source, chunk }: { source: ChatSource; chunk: ResolvedChun
 function ChatCard({
   row,
   chunks,
-  showConversation,
+  history,
 }: {
   row: ChatRow
   chunks: Map<string, ResolvedChunk>
-  showConversation: boolean
+  history: { href: string; label: string } | null
 }) {
   const sources = sourcesOf(row)
   return (
-    <li className="border-line bg-panel rounded-2xl border p-4 md:p-5">
+    <li className="border-line bg-card rounded-2xl border p-4 md:p-5">
       <div className="text-muted mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         <span>{time.format(row.created_at)}</span>
-        <span className="bg-panel-2 rounded-md px-1.5 py-0.5 font-semibold uppercase">{row.lang}</span>
-        <span title="Visitor, from a hash of their IP">visitor {row.ip_hash.slice(0, 6)}</span>
+        <span className="bg-sect rounded-md px-1.5 py-0.5 font-semibold uppercase">{row.lang}</span>
+        <span title="A random id kept in the visitor's browser">
+          visitor {(row.visitor_id ?? row.ip_hash).slice(0, 6)}
+        </span>
         {row.status === 'cut' && (
           <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-amber-600">answer cut off</span>
         )}
-        {showConversation && (
-          <Link
-            href={href({ q: '', c: row.conversation_id, src: 'all', page: 1 })}
-            className="text-accent-text ml-auto font-semibold hover:underline"
-          >
-            Whole conversation →
+        {history && (
+          <Link href={history.href} className="ml-auto font-semibold text-orange-500 hover:underline">
+            {history.label}
           </Link>
         )}
       </div>
@@ -120,7 +123,7 @@ function ChatCard({
         <div className="grad-bg max-w-[85%] self-end rounded-2xl rounded-br-md px-4 py-2.5 text-sm font-medium whitespace-pre-wrap text-white">
           {row.question}
         </div>
-        <div className="bg-bot max-w-[85%] self-start rounded-2xl rounded-bl-md px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap">
+        <div className="bg-card-hi max-w-[85%] self-start rounded-2xl rounded-bl-md px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap">
           {row.answer}
         </div>
       </div>
@@ -129,7 +132,7 @@ function ChatCard({
         {sources.length ? (
           sources.map((s) => <SourceChip key={chunkKey(s)} source={s} chunk={chunks.get(chunkKey(s))} />)
         ) : (
-          <span className="text-muted bg-panel-2 rounded-full px-3 py-1 text-xs">
+          <span className="text-muted bg-sect rounded-full px-3 py-1 text-xs">
             From site facts only: no file matched
           </span>
         )}
@@ -152,11 +155,31 @@ export default async function ChatsPage({ searchParams }: PageProps<'/admin/chat
   const srcParam = first(sp.src)
   const params: Params = {
     q: first(sp.q).slice(0, 200),
+    v: first(sp.v).slice(0, 64),
     c: first(sp.c).slice(0, 64),
     src: srcParam === 'files' || srcParam === 'site' ? srcParam : 'all',
     page: Math.max(1, Number.parseInt(first(sp.page), 10) || 1),
   }
-  const { rows, total } = listChats({ q: params.q, conversation: params.c, source: params.src, page: params.page })
+  const focused = Boolean(params.v || params.c)
+  const { rows, total } = listChats({
+    q: focused ? '' : params.q,
+    visitor: params.v,
+    conversation: params.c,
+    source: focused ? 'all' : params.src,
+    page: params.page,
+  })
+  const counts = focused ? new Map<string, number>() : visitorCounts(rows.flatMap((r) => r.visitor_id ?? []))
+
+  // In the list, each card links to everything its visitor asked; old chats without an id link to their conversation
+  const historyLink = (r: ChatRow) => {
+    if (focused) return null
+    const base = { q: '', v: '', c: '', src: 'all' as const, page: 1 }
+    if (r.visitor_id) {
+      const n = counts.get(r.visitor_id) ?? 1
+      return n > 1 ? { href: href({ ...base, v: r.visitor_id }), label: `All ${n} questions from this visitor →` } : null
+    }
+    return { href: href({ ...base, c: r.conversation_id }), label: 'Whole conversation →' }
+  }
   const pages = Math.max(1, Math.ceil(total / CHATS_PER_PAGE))
   const stats = chatStats()
   const chunks = resolveChunks(rows.flatMap(sourcesOf))
@@ -168,7 +191,7 @@ export default async function ChatsPage({ searchParams }: PageProps<'/admin/chat
       title="Chats"
       subtitle="What visitors asked the site chat, and where each answer came from. Kept for 180 days."
     >
-      {!params.c && (
+      {!focused && (
         <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Today" value={stats.today} note="Dhaka time" />
           <Stat label="All questions" value={stats.total} />
@@ -177,24 +200,25 @@ export default async function ChatsPage({ searchParams }: PageProps<'/admin/chat
         </div>
       )}
 
-      {params.c ? (
+      {focused ? (
         <div className="mb-4 flex items-center gap-3 text-sm">
-          <Link href="/admin/chats" className="text-accent-text font-semibold hover:underline">
+          <Link href="/admin/chats" className="text-orange-500 font-semibold hover:underline">
             ← All chats
           </Link>
           <span className="text-muted">
-            One conversation · {total} {total === 1 ? 'message' : 'messages'}
+            {params.v ? 'One visitor' : 'One conversation'} · {total} {total === 1 ? 'question' : 'questions'}
+            {rows[0] && <>, first on {time.format(rows[0].created_at)}</>}
           </span>
         </div>
       ) : (
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <div className="border-line bg-panel flex rounded-xl border p-1">
+          <div className="border-line bg-card flex rounded-xl border p-1">
             {FILTERS.map((f) => (
               <Link
                 key={f.value}
                 href={href({ ...params, src: f.value, page: 1 })}
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
-                  params.src === f.value ? 'bg-accent-soft text-accent-text' : 'text-muted hover:text-fg'
+                  params.src === f.value ? 'bg-icon-bg text-orange-500' : 'text-muted hover:text-fg'
                 }`}
               >
                 {f.label}
@@ -207,17 +231,17 @@ export default async function ChatsPage({ searchParams }: PageProps<'/admin/chat
               name="q"
               defaultValue={params.q}
               placeholder="Search questions and answers"
-              className="border-line bg-panel focus:border-accent min-w-0 flex-1 rounded-xl border px-3 py-2 text-sm outline-none"
+              className="border-line bg-card focus:border-orange-500 min-w-0 flex-1 rounded-xl border px-3 py-2 text-sm outline-none"
             />
             <button className="grad-bg rounded-xl px-4 py-2 text-sm font-semibold text-white">Search</button>
           </form>
         </div>
       )}
 
-      {params.q && !params.c && (
+      {params.q && !focused && (
         <p className="text-muted mb-3 text-sm">
           {total} {total === 1 ? 'result' : 'results'} for “{params.q}” ·{' '}
-          <Link href={href({ ...params, q: '', page: 1 })} className="text-accent-text hover:underline">
+          <Link href={href({ ...params, q: '', page: 1 })} className="text-orange-500 hover:underline">
             clear
           </Link>
         </p>
@@ -229,8 +253,18 @@ export default async function ChatsPage({ searchParams }: PageProps<'/admin/chat
         </div>
       ) : (
         <ul className="flex flex-col gap-3">
-          {rows.map((r) => (
-            <ChatCard key={r.id} row={r} chunks={chunks} showConversation={!params.c} />
+          {rows.map((r, i) => (
+            <Fragment key={r.id}>
+              {/* A new visit (page load) starts a new conversation; mark where it begins */}
+              {params.v && i > 0 && r.conversation_id !== rows[i - 1].conversation_id && (
+                <li className="text-muted flex items-center gap-3 py-1 text-xs" aria-hidden="true">
+                  <span className="bg-line h-px flex-1" />
+                  New visit · {time.format(r.created_at)}
+                  <span className="bg-line h-px flex-1" />
+                </li>
+              )}
+              <ChatCard row={r} chunks={chunks} history={historyLink(r)} />
+            </Fragment>
           ))}
         </ul>
       )}
@@ -240,7 +274,7 @@ export default async function ChatsPage({ searchParams }: PageProps<'/admin/chat
           <Link
             href={href({ ...params, page: params.page - 1 })}
             aria-disabled={params.page <= 1}
-            className={`border-line bg-panel rounded-lg border px-3 py-1.5 ${params.page <= 1 ? 'pointer-events-none opacity-40' : 'hover:border-accent'}`}
+            className={`border-line bg-card rounded-lg border px-3 py-1.5 ${params.page <= 1 ? 'pointer-events-none opacity-40' : 'hover:border-orange-500'}`}
           >
             ← Previous
           </Link>
@@ -250,7 +284,7 @@ export default async function ChatsPage({ searchParams }: PageProps<'/admin/chat
           <Link
             href={href({ ...params, page: params.page + 1 })}
             aria-disabled={params.page >= pages}
-            className={`border-line bg-panel rounded-lg border px-3 py-1.5 ${params.page >= pages ? 'pointer-events-none opacity-40' : 'hover:border-accent'}`}
+            className={`border-line bg-card rounded-lg border px-3 py-1.5 ${params.page >= pages ? 'pointer-events-none opacity-40' : 'hover:border-orange-500'}`}
           >
             Next →
           </Link>

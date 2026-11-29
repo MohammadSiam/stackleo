@@ -23,7 +23,7 @@ export default function LoginForm() {
         autoComplete="current-password"
         required
         autoFocus
-        className="border-line bg-panel-2 focus:border-accent rounded-xl border px-3 py-2.5 outline-none"
+        className="border-line bg-sect focus:border-orange-500 rounded-xl border px-3 py-2.5 outline-none"
       />
       {state.error && <p className="text-sm text-red-500">{MESSAGES[state.error]}</p>}
       <button
