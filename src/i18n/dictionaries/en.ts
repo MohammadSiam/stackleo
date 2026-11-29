@@ -222,6 +222,21 @@ const en = {
     send: 'Send Message →',
   },
 
+  chat: {
+    open: 'Chat with us',
+    close: 'Close chat',
+    title: 'StackLeo Assistant',
+    subtitle: 'Ask about our services or LenDen',
+    greeting: 'Hi! Ask me anything about StackLeo, our services, or LenDen.',
+    placeholder: 'Type your question…',
+    send: 'Send',
+    privacy: 'AI answers can be wrong. Please don’t share personal details here.',
+    suggestions: ['What does StackLeo do?', 'What is LenDen?', 'How much does a project cost?'],
+    error: 'Sorry, I could not answer just now. Please message us on WhatsApp.',
+    rate: 'You have sent a lot of messages. Please try again a little later, or message us on WhatsApp.',
+    whatsapp: 'Talk to a person on WhatsApp',
+  },
+
   footer: {
     tagline: 'Building Software Solutions, Empowering Businesses — your trusted global technology partner.',
     servicesTitle: 'Services',

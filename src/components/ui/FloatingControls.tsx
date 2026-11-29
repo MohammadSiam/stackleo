@@ -6,8 +6,9 @@ import { usePathname } from 'next/navigation'
 import { useTheme } from '@/lib/theme'
 import { useI18n } from '@/i18n/I18nProvider'
 import { localePath, stripLocale } from '@/i18n/config'
+import ChatWidget from '@/components/ui/ChatWidget'
 
-// Bottom-right on every page: language, theme, and scroll-to-top under them
+// Bottom-right on every page: language, theme, scroll-to-top, and the chat button at the bottom
 export default function FloatingControls() {
   const { isDark, toggleTheme } = useTheme()
   const { t, lang } = useI18n()
@@ -62,6 +63,7 @@ export default function FloatingControls() {
           <path d="M12 19V5M5 12l7-7 7 7" />
         </svg>
       </button>
+      <ChatWidget />
     </div>
   )
 }
