@@ -12,6 +12,7 @@ export async function generateMetadata({ params }: PageProps<'/[lang]/lenden'>):
   const { lang } = await params
   if (!hasLocale(lang)) return {}
   const { meta } = (await getDictionary(lang)).lenden
+  const ogImage = lang === 'bn' ? '/og/lenden-bn.png' : '/og-lenden-en.png'
   return {
     title: { absolute: meta.title },
     description: meta.description,
@@ -33,7 +34,13 @@ export async function generateMetadata({ params }: PageProps<'/[lang]/lenden'>):
       title: meta.title,
       description: meta.description,
       url: localePath(lang, '/lenden'),
-      images: ['/projects/lenden.stackleo.com.png'],
+      images: [{ url: ogImage, width: 1200, height: 630, alt: meta.title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: meta.title,
+      description: meta.description,
+      images: [ogImage],
     },
   }
 }
