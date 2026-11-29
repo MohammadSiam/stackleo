@@ -114,16 +114,31 @@ export function exportChats(filter: ChatFilter): ChatRow[] {
     .all(...args, EXPORT_LIMIT) as ChatRow[]
 }
 
-// How many questions each visitor has asked in all, for the "N questions" link on each card
-export function visitorCounts(ids: string[]): Map<string, number> {
-  const unique = [...new Set(ids)]
-  if (unique.length === 0) return new Map()
-  const rows = getDb()
+// One visitor's chats form one thread; chats saved before visitor ids are grouped by conversation
+const GROUP = `COALESCE(visitor_id, 'c:' || conversation_id)`
+
+export type ThreadSummary = ChatRow & { questions: number; first_at: number }
+
+// One row per visitor: their latest matching question, newest visitor first
+export function listThreads(filter: ChatFilter & { page: number }): { rows: ThreadSummary[]; total: number } {
+  const db = getDb()
+  const { clause, args } = whereClause(filter)
+  const matching = `SELECT *, ${GROUP} AS g FROM chats ${clause}`
+
+  const { total } = db.prepare(`SELECT COUNT(DISTINCT g) AS total FROM (${matching})`).get(...args) as {
+    total: number
+  }
+  const rows = db
     .prepare(
-      `SELECT visitor_id AS id, COUNT(*) AS n FROM chats WHERE visitor_id IN (${unique.map(() => '?').join(',')}) GROUP BY visitor_id`,
+      `WITH m AS (${matching}),
+            latest AS (SELECT g, MAX(id) AS last_id FROM m GROUP BY g),
+            totals AS (SELECT ${GROUP} AS g, COUNT(*) AS questions, MIN(created_at) AS first_at FROM chats GROUP BY 1)
+       SELECT m.*, t.questions, t.first_at
+       FROM latest l JOIN m ON m.id = l.last_id JOIN totals t ON t.g = l.g
+       ORDER BY m.id DESC LIMIT ? OFFSET ?`,
     )
-    .all(...unique) as { id: string; n: number }[]
-  return new Map(rows.map((r) => [r.id, r.n]))
+    .all(...args, CHATS_PER_PAGE, (filter.page - 1) * CHATS_PER_PAGE) as ThreadSummary[]
+  return { rows, total }
 }
 
 // Midnight in Dhaka (UTC+6, no daylight saving) as a timestamp
@@ -132,15 +147,16 @@ function dhakaMidnight(now: number): number {
   return Math.floor((now + offset) / DAY) * DAY - offset
 }
 
-export function chatStats(): { today: number; total: number; fromFiles: number; siteOnly: number } {
+export function chatStats(): { today: number; total: number; visitors: number; fromFiles: number; siteOnly: number } {
   return getDb()
     .prepare(
       `SELECT
          COALESCE(SUM(created_at >= ?), 0) AS today,
          COUNT(*) AS total,
+         COUNT(DISTINCT ${GROUP}) AS visitors,
          COALESCE(SUM(sources IS NOT NULL), 0) AS fromFiles,
          COALESCE(SUM(sources IS NULL), 0) AS siteOnly
        FROM chats`,
     )
-    .get(dhakaMidnight(Date.now())) as { today: number; total: number; fromFiles: number; siteOnly: number }
+    .get(dhakaMidnight(Date.now())) as { today: number; total: number; visitors: number; fromFiles: number; siteOnly: number }
 }
