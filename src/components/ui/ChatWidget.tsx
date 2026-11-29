@@ -53,7 +53,7 @@ function Linkified({ text }: { text: string }) {
 
 export default function ChatWidget() {
   const { isDark } = useTheme();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const c = t.chat;
   const [allowed, setAllowed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -63,6 +63,8 @@ export default function ChatWidget() {
   const [notice, setNotice] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Groups this visit's questions into one conversation in the admin log
+  const conversationId = useRef<string | null>(null);
 
   // Decided on the client only: the time zone is unknown during server rendering
   useEffect(() => {
@@ -93,6 +95,7 @@ export default function ChatWidget() {
     setInput("");
     setNotice(null);
     setBusy(true);
+    conversationId.current ??= crypto.randomUUID();
 
     try {
       const res = await fetch("/api/chat", {
@@ -100,6 +103,8 @@ export default function ChatWidget() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: history[0].role === "user" ? history : history.slice(1),
+          conversationId: conversationId.current,
+          lang,
         }),
       });
       if (!res.ok || !res.body) {

@@ -10,6 +10,8 @@ services:
       - .env.local
     ports:
       - "3003:3000"
+    volumes:
+      - stackleo-data:/app/data
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000"]
@@ -34,3 +36,7 @@ networks:
   stackleo-net:
     name: stackleo-net
     driver: bridge
+
+volumes:
+  stackleo-data:
+    name: stackleo-data

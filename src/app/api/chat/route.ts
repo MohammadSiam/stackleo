@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto'
 import { ApiError, GoogleGenAI, type Content } from '@google/genai'
 import { siteKnowledge } from '@/lib/siteKnowledge'
 import { SITE } from '@/lib/site'
+import { logChat, type ChatStatus } from '@/lib/server/chatLog'
+import { clientIp } from '@/lib/server/clientIp'
 
 export const dynamic = 'force-dynamic'
 
@@ -68,17 +71,38 @@ function parseMessages(body: unknown): Content[] | null {
   return messages.at(-1)?.role === 'user' ? messages : null
 }
 
+function parseMeta(body: unknown): { conversationId: string; lang: string } {
+  const { conversationId, lang } = (body ?? {}) as { conversationId?: unknown; lang?: unknown }
+  return {
+    conversationId:
+      typeof conversationId === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(conversationId) ? conversationId : randomUUID(),
+    lang: lang === 'bn' ? 'bn' : 'en',
+  }
+}
+
+// Saving is best effort: a database problem must never break the chat
+function saveChat(entry: Parameters<typeof logChat>[0]): void {
+  try {
+    logChat(entry)
+  } catch (err) {
+    console.error('chat: could not save', err)
+  }
+}
+
 const fail = (error: string, status: number) => Response.json({ error }, { status })
 
 export async function POST(req: Request) {
   const country = req.headers.get('cf-ipcountry')?.toUpperCase()
   if (country && BLOCKED_COUNTRIES.has(country)) return fail('region', 451)
 
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || req.headers.get('x-real-ip') || 'unknown'
+  const ip = clientIp(req.headers)
   if (rateLimited(ip)) return fail('rate', 429)
 
-  const contents = parseMessages(await req.json().catch(() => null))
+  const body = await req.json().catch(() => null)
+  const contents = parseMessages(body)
   if (!contents) return fail('bad_request', 400)
+  const { conversationId, lang } = parseMeta(body)
+  const question = contents.at(-1)?.parts?.[0]?.text ?? ''
 
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) return fail('unavailable', 503)
@@ -86,6 +110,7 @@ export async function POST(req: Request) {
 
   // Open the stream on the first model that answers; busy or rate-limited ones fall through
   let stream: AsyncGenerator<{ text?: string }> | null = null
+  let usedModel = ''
   for (const model of MODELS) {
     try {
       stream = await ai.models.generateContentStream({
@@ -93,6 +118,7 @@ export async function POST(req: Request) {
         contents,
         config: { systemInstruction: SYSTEM, maxOutputTokens: 1024, temperature: 0.4 },
       })
+      usedModel = model
       break
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0
@@ -106,21 +132,30 @@ export async function POST(req: Request) {
 
   const source = stream
   const encoder = new TextEncoder()
-  const body = new ReadableStream<Uint8Array>({
+  const output = new ReadableStream<Uint8Array>({
     async start(controller) {
+      let answer = ''
+      let status: ChatStatus = 'ok'
       try {
         for await (const chunk of source) {
-          if (chunk.text) controller.enqueue(encoder.encode(chunk.text))
+          if (!chunk.text) continue
+          answer += chunk.text
+          controller.enqueue(encoder.encode(chunk.text))
         }
       } catch (err) {
+        status = 'cut'
         console.error('chat: stream error', err)
       } finally {
-        controller.close()
+        // Throws if the visitor already closed the chat; the answer so far is still saved
+        try {
+          controller.close()
+        } catch {}
+        if (answer.trim()) saveChat({ conversationId, ip, lang, model: usedModel, question, answer, status })
       }
     },
   })
 
-  return new Response(body, {
+  return new Response(output, {
     headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
   })
 }

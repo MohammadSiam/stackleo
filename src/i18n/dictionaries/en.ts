@@ -230,7 +230,7 @@ const en = {
     greeting: 'Hi! Ask me anything about StackLeo, our services, or LenDen.',
     placeholder: 'Type your question…',
     send: 'Send',
-    privacy: 'AI answers can be wrong. Please don’t share personal details here.',
+    privacy: 'AI answers can be wrong. Chats are saved to improve our answers, so please don’t share personal details.',
     suggestions: ['What does StackLeo do?', 'What is LenDen?', 'How much does a project cost?'],
     error: 'Sorry, I could not answer just now. Please message us on WhatsApp.',
     rate: 'You have sent a lot of messages. Please try again a little later, or message us on WhatsApp.',

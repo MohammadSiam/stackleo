@@ -1,0 +1,8 @@
+@import 'tailwindcss';
+
+/* The site's globals.css hides the cursor for its custom one; admin pages use plain styles */
+body {
+  background: #f6f6f8;
+  color: #16161f;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Hind Siliguri', sans-serif;
+}

@@ -1,0 +1,76 @@
+import { createHmac } from 'node:crypto'
+import { getDb, secretSalt } from './db'
+
+const RETENTION_DAYS = 180
+const DAY = 86_400_000
+let lastPrune = 0
+
+export type ChatStatus = 'ok' | 'cut'
+
+export type ChatRow = {
+  id: number
+  created_at: number
+  conversation_id: string
+  ip_hash: string
+  lang: string
+  model: string
+  question: string
+  answer: string
+  status: ChatStatus
+}
+
+// Raw IPs are never stored; the hash still groups one visitor's chats
+function hashIp(ip: string): string {
+  return createHmac('sha256', secretSalt()).update(ip).digest('hex').slice(0, 16)
+}
+
+export function logChat(entry: {
+  conversationId: string
+  ip: string
+  lang: string
+  model: string
+  question: string
+  answer: string
+  status: ChatStatus
+}): void {
+  const db = getDb()
+  const now = Date.now()
+  db.prepare(
+    `INSERT INTO chats (created_at, conversation_id, ip_hash, lang, model, question, answer, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(now, entry.conversationId, hashIp(entry.ip), entry.lang, entry.model, entry.question, entry.answer, entry.status)
+
+  if (now - lastPrune > DAY) {
+    lastPrune = now
+    db.prepare('DELETE FROM chats WHERE created_at < ?').run(now - RETENTION_DAYS * DAY)
+  }
+}
+
+export const CHATS_PER_PAGE = 50
+
+// Newest first; one conversation reads oldest first, like the chat itself
+export function listChats({ q, conversation, page }: { q: string; conversation: string; page: number }): {
+  rows: ChatRow[]
+  total: number
+} {
+  const db = getDb()
+  const where: string[] = []
+  const args: (string | number)[] = []
+  if (conversation) {
+    where.push('conversation_id = ?')
+    args.push(conversation)
+  }
+  if (q) {
+    const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+    where.push(`(question LIKE ? ESCAPE '\\' OR answer LIKE ? ESCAPE '\\')`)
+    args.push(like, like)
+  }
+  const clause = where.length ? `WHERE ${where.join(' AND ')}` : ''
+  const order = conversation ? 'ASC' : 'DESC'
+
+  const { total } = db.prepare(`SELECT COUNT(*) AS total FROM chats ${clause}`).get(...args) as { total: number }
+  const rows = db
+    .prepare(`SELECT * FROM chats ${clause} ORDER BY created_at ${order} LIMIT ? OFFSET ?`)
+    .all(...args, CHATS_PER_PAGE, (page - 1) * CHATS_PER_PAGE) as ChatRow[]
+  return { rows, total }
+}

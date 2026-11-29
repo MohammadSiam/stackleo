@@ -4,7 +4,8 @@
 FROM node:24-alpine AS deps
 WORKDIR /app
 
-RUN apk add --no-cache libc6-compat
+# Build tools in case better-sqlite3 has no prebuilt binary for this Node version
+RUN apk add --no-cache libc6-compat python3 make g++
 
 COPY package*.json ./
 RUN npm install --legacy-peer-deps
@@ -36,6 +37,10 @@ RUN adduser --system --uid 1001 nextjs
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+# SQLite lives here; docker-compose mounts a volume over it so data survives deploys
+RUN mkdir -p /app/data && chown nextjs:nodejs /app/data
+ENV DATA_DIR=/app/data
 
 USER nextjs
 

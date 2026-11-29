@@ -19,6 +19,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip API, Next internals, metadata routes and any file with an extension
-  matcher: ['/((?!api|_next|opengraph-image|.*\\..*).*)'],
+  // Skip API, admin, Next internals, metadata routes and any file with an extension
+  matcher: ['/((?!api|admin|_next|opengraph-image|.*\\..*).*)'],
 }
