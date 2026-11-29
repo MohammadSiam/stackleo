@@ -2,6 +2,7 @@ import Database from 'better-sqlite3'
 import { randomBytes } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { shared } from './shared'
 
 // One file in DATA_DIR, which is a Docker volume in production so it survives deploys
 const DATA_DIR = process.env.DATA_DIR ?? join(process.cwd(), 'data')
@@ -40,28 +41,29 @@ const MIGRATIONS = [
      embedding BLOB
    );
    CREATE INDEX knowledge_chunks_file ON knowledge_chunks (file_id, idx);`,
+  `ALTER TABLE chats ADD COLUMN sources TEXT;`,
 ]
 
-let db: Database.Database | null = null
+const conn = shared('db', () => ({ db: null as Database.Database | null }))
 
 export function getDb(): Database.Database {
-  if (db) return db
+  if (conn.db) return conn.db
   mkdirSync(DATA_DIR, { recursive: true })
-  const conn = new Database(join(DATA_DIR, 'stackleo.db'))
-  conn.pragma('journal_mode = WAL')
-  conn.pragma('foreign_keys = ON')
-  conn.pragma('busy_timeout = 5000')
+  const db = new Database(join(DATA_DIR, 'stackleo.db'))
+  db.pragma('journal_mode = WAL')
+  db.pragma('foreign_keys = ON')
+  db.pragma('busy_timeout = 5000')
 
-  const version = conn.pragma('user_version', { simple: true }) as number
+  const version = db.pragma('user_version', { simple: true }) as number
   for (let v = version; v < MIGRATIONS.length; v++) {
-    conn.transaction(() => {
-      conn.exec(MIGRATIONS[v])
-      conn.pragma(`user_version = ${v + 1}`)
+    db.transaction(() => {
+      db.exec(MIGRATIONS[v])
+      db.pragma(`user_version = ${v + 1}`)
     })()
   }
 
-  db = conn
-  return conn
+  conn.db = db
+  return db
 }
 
 // A random per-install value, so hashes stored here can't be matched against other data

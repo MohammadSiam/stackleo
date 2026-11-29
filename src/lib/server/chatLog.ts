@@ -17,7 +17,10 @@ export type ChatRow = {
   question: string
   answer: string
   status: ChatStatus
+  sources: string | null
 }
+
+export type ChatSource = { name: string; idx: number; score: number }
 
 // Raw IPs are never stored; the hash still groups one visitor's chats
 function hashIp(ip: string): string {
@@ -32,13 +35,24 @@ export function logChat(entry: {
   question: string
   answer: string
   status: ChatStatus
+  sources: ChatSource[]
 }): void {
   const db = getDb()
   const now = Date.now()
   db.prepare(
-    `INSERT INTO chats (created_at, conversation_id, ip_hash, lang, model, question, answer, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(now, entry.conversationId, hashIp(entry.ip), entry.lang, entry.model, entry.question, entry.answer, entry.status)
+    `INSERT INTO chats (created_at, conversation_id, ip_hash, lang, model, question, answer, status, sources)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    now,
+    entry.conversationId,
+    hashIp(entry.ip),
+    entry.lang,
+    entry.model,
+    entry.question,
+    entry.answer,
+    entry.status,
+    entry.sources.length ? JSON.stringify(entry.sources) : null,
+  )
 
   if (now - lastPrune > DAY) {
     lastPrune = now

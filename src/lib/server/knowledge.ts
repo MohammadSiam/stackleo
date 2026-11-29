@@ -1,6 +1,7 @@
 import { chunkText } from './chunking'
 import { getDb } from './db'
 import { EMBED_MODEL, EmbedError, documentPrompt, embed, estimateTokens } from './embeddings'
+import { shared } from './shared'
 
 export const MAX_FILE_BYTES = 1024 * 1024
 const MAX_TOTAL_CHUNKS = 3000
@@ -20,6 +21,23 @@ export type KnowledgeFile = {
   created_at: number
   chunks: number
   embedded: number
+}
+
+// Bumped whenever the set of chunks the bot may read changes; the chat's search cache checks it
+function bumpVersion(): void {
+  getDb()
+    .prepare(
+      `INSERT INTO meta (key, value) VALUES ('knowledge_version', '1')
+       ON CONFLICT (key) DO UPDATE SET value = CAST(value AS INTEGER) + 1`,
+    )
+    .run()
+}
+
+export function knowledgeVersion(): string {
+  const row = getDb().prepare(`SELECT value FROM meta WHERE key = 'knowledge_version'`).get() as
+    | { value: string }
+    | undefined
+  return row?.value ?? '0'
 }
 
 export function listFiles(): KnowledgeFile[] {
@@ -69,10 +87,12 @@ export function addFile(name: string, text: string): { error: string } | { id: n
 
 export function deleteFile(id: number): void {
   getDb().prepare('DELETE FROM knowledge_files WHERE id = ?').run(id)
+  bumpVersion()
 }
 
 export function setEnabled(id: number, enabled: boolean): void {
   getDb().prepare('UPDATE knowledge_files SET enabled = ? WHERE id = ?').run(enabled ? 1 : 0, id)
+  bumpVersion()
 }
 
 // Keeps the chunks already embedded and carries on with the rest
@@ -95,6 +115,7 @@ function finishFiles(): void {
     db.transaction(() => {
       db.prepare(`UPDATE knowledge_files SET status = 'ready' WHERE id = ?`).run(f.id)
       db.prepare('DELETE FROM knowledge_files WHERE name = ? AND id < ?').run(f.name, f.id)
+      bumpVersion()
     })()
   }
 }
@@ -126,16 +147,16 @@ function nextBatch(): Pending[] {
   return batch
 }
 
-let running = false
+const worker = shared('knowledgeWorker', () => ({ running: false }))
 
 // One background loop per server; uploads, retries and the admin page all just nudge it
 export function startWorker(): void {
-  if (running) return
-  running = true
+  if (worker.running) return
+  worker.running = true
   void work()
     .catch((err) => console.error('knowledge: worker stopped', err))
     .finally(() => {
-      running = false
+      worker.running = false
     })
 }
 
@@ -148,7 +169,10 @@ async function work(): Promise<void> {
     if (batch.length === 0) return
 
     try {
-      const vectors = await embed(batch.map((c) => documentPrompt(c.name, c.text)))
+      const vectors = await embed(
+        batch.map((c) => documentPrompt(c.name, c.text)),
+        'document',
+      )
       const save = db.prepare('UPDATE knowledge_chunks SET embedding = ? WHERE id = ?')
       db.transaction(() => batch.forEach((c, i) => save.run(Buffer.from(vectors[i].buffer), c.id)))()
       failures = 0

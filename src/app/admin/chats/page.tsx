@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { requireAdmin } from '@/lib/server/adminAuth'
-import { CHATS_PER_PAGE, listChats } from '@/lib/server/chatLog'
+import { CHATS_PER_PAGE, listChats, type ChatSource } from '@/lib/server/chatLog'
 import AdminNav from '../AdminNav'
 
 export const metadata: Metadata = { title: 'Chats' }
@@ -86,6 +86,11 @@ export default async function ChatsPage({ searchParams }: PageProps<'/admin/chat
               </div>
               <p className="whitespace-pre-wrap font-semibold">{r.question}</p>
               <p className="mt-2 whitespace-pre-wrap border-l-2 border-orange-300 pl-3 text-sm text-gray-700">{r.answer}</p>
+              <p className="mt-2 text-xs text-gray-500">
+                {r.sources
+                  ? `From files: ${(JSON.parse(r.sources) as ChatSource[]).map((x) => `${x.name} #${x.idx + 1} (${x.score.toFixed(2)})`).join(', ')}`
+                  : 'From site facts only'}
+              </p>
             </li>
           ))}
         </ul>
