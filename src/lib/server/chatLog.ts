@@ -1,0 +1,146 @@
+import { createHmac } from 'node:crypto'
+import { getDb, secretSalt } from './db'
+
+const RETENTION_DAYS = 180
+const DAY = 86_400_000
+let lastPrune = 0
+
+export type ChatStatus = 'ok' | 'cut'
+
+export type ChatRow = {
+  id: number
+  created_at: number
+  conversation_id: string
+  ip_hash: string
+  lang: string
+  model: string
+  question: string
+  answer: string
+  status: ChatStatus
+  sources: string | null
+  visitor_id: string | null
+}
+
+// fileId is missing on chats saved before it was recorded
+export type ChatSource = { fileId?: number; name: string; idx: number; score: number }
+
+export type ChatSourceFilter = 'all' | 'files' | 'site'
+
+// Raw IPs are never stored; the hash still groups one visitor's chats
+function hashIp(ip: string): string {
+  return createHmac('sha256', secretSalt()).update(ip).digest('hex').slice(0, 16)
+}
+
+export function logChat(entry: {
+  visitorId: string | null
+  conversationId: string
+  ip: string
+  lang: string
+  model: string
+  question: string
+  answer: string
+  status: ChatStatus
+  sources: ChatSource[]
+}): void {
+  const db = getDb()
+  const now = Date.now()
+  db.prepare(
+    `INSERT INTO chats (created_at, visitor_id, conversation_id, ip_hash, lang, model, question, answer, status, sources)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    now,
+    entry.visitorId,
+    entry.conversationId,
+    hashIp(entry.ip),
+    entry.lang,
+    entry.model,
+    entry.question,
+    entry.answer,
+    entry.status,
+    entry.sources.length ? JSON.stringify(entry.sources) : null,
+  )
+
+  if (now - lastPrune > DAY) {
+    lastPrune = now
+    db.prepare('DELETE FROM chats WHERE created_at < ?').run(now - RETENTION_DAYS * DAY)
+  }
+}
+
+export const CHATS_PER_PAGE = 50
+
+export type ChatFilter = { q: string; visitor: string; conversation: string; source: ChatSourceFilter }
+
+function whereClause({ q, visitor, conversation, source }: ChatFilter): { clause: string; args: string[] } {
+  const where: string[] = []
+  const args: string[] = []
+  if (visitor) {
+    where.push('visitor_id = ?')
+    args.push(visitor)
+  }
+  if (conversation) {
+    where.push('conversation_id = ?')
+    args.push(conversation)
+  }
+  if (source === 'files') where.push('sources IS NOT NULL')
+  if (source === 'site') where.push('sources IS NULL')
+  if (q) {
+    const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+    where.push(`(question LIKE ? ESCAPE '\\' OR answer LIKE ? ESCAPE '\\')`)
+    args.push(like, like)
+  }
+  return { clause: where.length ? `WHERE ${where.join(' AND ')}` : '', args }
+}
+
+// Newest first; one visitor's or one conversation's history reads oldest first, like the chat itself
+export function listChats(filter: ChatFilter & { page: number }): { rows: ChatRow[]; total: number } {
+  const db = getDb()
+  const { clause, args } = whereClause(filter)
+  const order = filter.visitor || filter.conversation ? 'ASC' : 'DESC'
+
+  const { total } = db.prepare(`SELECT COUNT(*) AS total FROM chats ${clause}`).get(...args) as { total: number }
+  const rows = db
+    .prepare(`SELECT * FROM chats ${clause} ORDER BY created_at ${order} LIMIT ? OFFSET ?`)
+    .all(...args, CHATS_PER_PAGE, (filter.page - 1) * CHATS_PER_PAGE) as ChatRow[]
+  return { rows, total }
+}
+
+export const EXPORT_LIMIT = 5000
+
+// Oldest first, for the admin's .txt download
+export function exportChats(filter: ChatFilter): ChatRow[] {
+  const { clause, args } = whereClause(filter)
+  return getDb()
+    .prepare(`SELECT * FROM chats ${clause} ORDER BY created_at ASC LIMIT ?`)
+    .all(...args, EXPORT_LIMIT) as ChatRow[]
+}
+
+// How many questions each visitor has asked in all, for the "N questions" link on each card
+export function visitorCounts(ids: string[]): Map<string, number> {
+  const unique = [...new Set(ids)]
+  if (unique.length === 0) return new Map()
+  const rows = getDb()
+    .prepare(
+      `SELECT visitor_id AS id, COUNT(*) AS n FROM chats WHERE visitor_id IN (${unique.map(() => '?').join(',')}) GROUP BY visitor_id`,
+    )
+    .all(...unique) as { id: string; n: number }[]
+  return new Map(rows.map((r) => [r.id, r.n]))
+}
+
+// Midnight in Dhaka (UTC+6, no daylight saving) as a timestamp
+function dhakaMidnight(now: number): number {
+  const offset = 6 * 3_600_000
+  return Math.floor((now + offset) / DAY) * DAY - offset
+}
+
+export function chatStats(): { today: number; total: number; fromFiles: number; siteOnly: number } {
+  return getDb()
+    .prepare(
+      `SELECT
+         COALESCE(SUM(created_at >= ?), 0) AS today,
+         COUNT(*) AS total,
+         COALESCE(SUM(sources IS NOT NULL), 0) AS fromFiles,
+         COALESCE(SUM(sources IS NULL), 0) AS siteOnly
+       FROM chats`,
+    )
+    .get(dhakaMidnight(Date.now())) as { today: number; total: number; fromFiles: number; siteOnly: number }
+}

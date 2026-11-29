@@ -11,6 +11,36 @@ type Message = { role: "user" | "model"; text: string };
 
 const MAX_CHARS = 600;
 const MAX_HISTORY = 12;
+const STORE_KEY = "stackleo-chat";
+const KEEP_MESSAGES = 50;
+
+// The visitor's id and past messages stay in this browser, so reopening the chat shows them
+type Stored = { visitorId: string; messages: Message[] };
+
+function readStore(): Stored | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(STORE_KEY) ?? "null");
+    if (typeof value?.visitorId !== "string" || !Array.isArray(value.messages))
+      return null;
+    const messages = (value.messages as Message[]).filter(
+      (m) => (m?.role === "user" || m?.role === "model") && typeof m.text === "string" && m.text,
+    );
+    return { visitorId: value.visitorId, messages };
+  } catch {
+    return null;
+  }
+}
+
+function writeStore(store: Stored) {
+  try {
+    localStorage.setItem(
+      STORE_KEY,
+      JSON.stringify({ ...store, messages: store.messages.slice(-KEEP_MESSAGES) }),
+    );
+  } catch {
+    // Private mode or full storage: the chat still works, it just isn't remembered
+  }
+}
 
 // Time zones of the EEA, Switzerland and the UK, where the free Gemini tier may not be offered
 const NON_EEA_EUROPE =
@@ -53,7 +83,7 @@ function Linkified({ text }: { text: string }) {
 
 export default function ChatWidget() {
   const { isDark } = useTheme();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const c = t.chat;
   const [allowed, setAllowed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -63,10 +93,20 @@ export default function ChatWidget() {
   const [notice, setNotice] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Groups this visit's questions into one conversation in the admin log
+  const conversationId = useRef<string | null>(null);
+  const visitorId = useRef<string | null>(null);
 
-  // Decided on the client only: the time zone is unknown during server rendering
+  // Decided on the client only: the time zone and saved chat are unknown during server rendering
   useEffect(() => {
-    const id = window.setTimeout(() => setAllowed(!inRestrictedRegion()), 0);
+    const id = window.setTimeout(() => {
+      setAllowed(!inRestrictedRegion());
+      const saved = readStore();
+      if (saved) {
+        visitorId.current = saved.visitorId;
+        setMessages(saved.messages);
+      }
+    }, 0);
     return () => window.clearTimeout(id);
   }, []);
 
@@ -85,14 +125,15 @@ export default function ChatWidget() {
   async function ask(question: string) {
     const text = question.trim().slice(0, MAX_CHARS);
     if (!text || busy) return;
-    const history: Message[] = [
-      ...messages,
-      { role: "user" as const, text },
-    ].slice(-MAX_HISTORY);
-    setMessages([...history, { role: "model", text: "" }]);
+    // Everything stays on screen; only the latest messages go to the model as context
+    const shown: Message[] = [...messages, { role: "user" as const, text }];
+    const history = shown.slice(-MAX_HISTORY);
+    setMessages([...shown, { role: "model", text: "" }]);
     setInput("");
     setNotice(null);
     setBusy(true);
+    conversationId.current ??= crypto.randomUUID();
+    visitorId.current ??= crypto.randomUUID();
 
     try {
       const res = await fetch("/api/chat", {
@@ -100,6 +141,9 @@ export default function ChatWidget() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: history[0].role === "user" ? history : history.slice(1),
+          conversationId: conversationId.current,
+          visitorId: visitorId.current,
+          lang,
         }),
       });
       if (!res.ok || !res.body) {
@@ -113,11 +157,15 @@ export default function ChatWidget() {
         const { done, value } = await reader.read();
         if (done) break;
         reply += decoder.decode(value, { stream: true });
-        setMessages([...history, { role: "model", text: reply }]);
+        setMessages([...shown, { role: "model", text: reply }]);
       }
       if (!reply.trim()) throw new Error("error");
+      writeStore({
+        visitorId: visitorId.current,
+        messages: [...shown, { role: "model", text: reply }],
+      });
     } catch (err) {
-      setMessages(history);
+      setMessages(shown);
       setNotice(
         err instanceof Error && err.message === "rate" ? c.rate : c.error,
       );

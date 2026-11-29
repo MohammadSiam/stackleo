@@ -40,6 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# lock file
+# local SQLite data
+/data/
 
 stackleo.html
