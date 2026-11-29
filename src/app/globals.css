@@ -163,6 +163,13 @@
   }
 }
 
+/* Safety net: nothing that slides in from the side may widen the page on phones.
+   clip (not hidden) keeps position: sticky working. */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   background-color: var(--theme-bg-page);
   color: var(--theme-fg);
