@@ -7,10 +7,12 @@ import {
   chatStats,
   listChats,
   listThreads,
+  tokenStats,
   type ChatRow,
   type ChatSource,
   type ChatSourceFilter,
   type ThreadSummary,
+  type TokenStats,
 } from '@/lib/server/chatLog'
 import { chunkKey, resolveChunks, type ResolvedChunk } from '@/lib/server/knowledge'
 import AdminShell from '../AdminShell'
@@ -49,6 +51,29 @@ function Stat({ label, value, note, tone }: { label: string; value: number; note
       <div className="text-muted text-xs font-medium tracking-wide uppercase">{label}</div>
       <div className={`mt-1 text-2xl font-bold ${tone === 'accent' ? 'text-orange-500' : ''}`}>{value}</div>
       {note && <div className="text-muted mt-0.5 text-xs">{note}</div>}
+    </div>
+  )
+}
+
+const num = new Intl.NumberFormat('en-US')
+
+function TokenSummary({ t }: { t: TokenStats }) {
+  if (t.measured === 0) {
+    return <p className="text-muted mb-6 text-xs">Token use shows here once new chats come in.</p>
+  }
+  return (
+    <div className="border-line bg-card text-muted mb-6 flex flex-wrap gap-x-6 gap-y-1 rounded-2xl border px-4 py-3 text-xs">
+      <span>
+        Tokens per question, average of {num.format(t.measured)}:{' '}
+        <b className="text-fg">{num.format(t.avgPrompt)}</b> in, <b className="text-fg">{num.format(t.avgOutput)}</b>{' '}
+        out
+      </span>
+      {t.avgPromptSiteOnly !== null && <span>Site facts only: {num.format(t.avgPromptSiteOnly)} in</span>}
+      {t.avgPromptWithFiles !== null && (
+        <span>
+          With file chunks: {num.format(t.avgPromptWithFiles)} in ({t.avgNotes} chunks on average)
+        </span>
+      )}
     </div>
   )
 }
@@ -163,6 +188,11 @@ function ThreadMessage({ row, chunks }: { row: ChatRow; chunks: Map<string, Reso
         ) : (
           <span className="text-muted text-[11px]">From site facts only · {row.model}</span>
         )}
+        {row.prompt_tokens !== null && (
+          <span className="text-muted text-[11px]">
+            {num.format(row.prompt_tokens)} tokens in · {num.format(row.output_tokens ?? 0)} out
+          </span>
+        )}
         {row.status === 'cut' && (
           <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[11px] text-amber-600">answer cut off</span>
         )}
@@ -269,17 +299,19 @@ function ThreadView({ params }: { params: Params }) {
 function ListView({ params }: { params: Params }) {
   const { rows, total } = listThreads({ q: params.q, visitor: '', conversation: '', source: params.src, page: params.page })
   const stats = chatStats()
+  const tokens = tokenStats()
   const pages = Math.max(1, Math.ceil(total / CHATS_PER_PAGE))
   const filesShare = stats.total ? Math.round((stats.fromFiles / stats.total) * 100) : 0
 
   return (
     <>
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Today" value={stats.today} note="questions, Dhaka time" />
         <Stat label="Visitors" value={stats.visitors} note={`${stats.total} questions in all`} />
         <Stat label="From files" value={stats.fromFiles} note={`${filesShare}% of answers`} tone="accent" />
         <Stat label="Site facts only" value={stats.siteOnly} note="Ideas for new files" />
       </div>
+      <TokenSummary t={tokens} />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="border-line bg-card flex rounded-xl border p-1">

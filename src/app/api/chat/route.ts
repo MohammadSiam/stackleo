@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { ApiError, GoogleGenAI, type Content } from '@google/genai'
 import { siteKnowledge } from '@/lib/siteKnowledge'
 import { SITE } from '@/lib/site'
-import { logChat, type ChatStatus } from '@/lib/server/chatLog'
+import { logChat, type ChatStatus, type ChatTokens } from '@/lib/server/chatLog'
 import { clientIp } from '@/lib/server/clientIp'
 import { findNotes, type Note } from '@/lib/server/retrieval'
 
@@ -106,10 +106,16 @@ function searchText(contents: Content[]): string {
     .join('\n')
 }
 
+// "hi" or "thanks" match every chunk a little and cost ~800 tokens each; the text includes the
+// previous question, so a short follow-up like "and the price?" is still searched
+const MIN_SEARCH_WORDS = 3
+
 // File search is extra: if it fails the bot still answers from the site's own facts
 async function notesFor(contents: Content[]): Promise<Note[]> {
+  const text = searchText(contents)
+  if (text.split(/\s+/).filter(Boolean).length < MIN_SEARCH_WORDS) return []
   try {
-    return await findNotes(searchText(contents))
+    return await findNotes(text)
   } catch (err) {
     console.error('chat: file search failed', err instanceof Error ? err.message : err)
     return []
@@ -122,6 +128,22 @@ function systemWith(notes: Note[]): string {
 
 NOTES FROM THE TEAM (newer than the facts above; use them as facts too)
 ${notes.map((n) => `---\n${n.text}`).join('\n')}`
+}
+
+type Usage = {
+  promptTokenCount?: number
+  candidatesTokenCount?: number
+  thoughtsTokenCount?: number
+  cachedContentTokenCount?: number
+}
+
+function tokensOf(usage: Usage | undefined): ChatTokens | null {
+  if (!usage?.promptTokenCount) return null
+  return {
+    prompt: usage.promptTokenCount,
+    output: (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0),
+    cached: usage.cachedContentTokenCount ?? 0,
+  }
 }
 
 const fail = (error: string, status: number) => Response.json({ error }, { status })
@@ -146,7 +168,7 @@ export async function POST(req: Request) {
   const systemInstruction = systemWith(notes)
 
   // Open the stream on the first model that answers; busy or rate-limited ones fall through
-  let stream: AsyncGenerator<{ text?: string }> | null = null
+  let stream: AsyncGenerator<{ text?: string; usageMetadata?: Usage }> | null = null
   let usedModel = ''
   for (const model of MODELS) {
     try {
@@ -173,8 +195,11 @@ export async function POST(req: Request) {
     async start(controller) {
       let answer = ''
       let status: ChatStatus = 'ok'
+      // The last chunk carries the request's token counts
+      let usage: Usage | undefined
       try {
         for await (const chunk of source) {
+          if (chunk.usageMetadata) usage = chunk.usageMetadata
           if (!chunk.text) continue
           answer += chunk.text
           controller.enqueue(encoder.encode(chunk.text))
@@ -196,6 +221,7 @@ export async function POST(req: Request) {
             question,
             answer,
             status,
+            tokens: tokensOf(usage),
             sources: notes.map(({ fileId, name, idx, score }) => ({
               fileId,
               name,

@@ -44,6 +44,9 @@ const MIGRATIONS = [
   `ALTER TABLE chats ADD COLUMN sources TEXT;`,
   `ALTER TABLE chats ADD COLUMN visitor_id TEXT;
    CREATE INDEX chats_visitor ON chats (visitor_id, created_at);`,
+  `ALTER TABLE chats ADD COLUMN prompt_tokens INTEGER;
+   ALTER TABLE chats ADD COLUMN output_tokens INTEGER;
+   ALTER TABLE chats ADD COLUMN cached_tokens INTEGER;`,
 ]
 
 const conn = shared('db', () => ({ db: null as Database.Database | null }))

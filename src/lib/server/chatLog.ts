@@ -19,7 +19,13 @@ export type ChatRow = {
   status: ChatStatus
   sources: string | null
   visitor_id: string | null
+  prompt_tokens: number | null
+  output_tokens: number | null
+  cached_tokens: number | null
 }
+
+// Token counts Gemini reports for one answer; null on chats saved before they were recorded
+export type ChatTokens = { prompt: number; output: number; cached: number }
 
 // fileId is missing on chats saved before it was recorded
 export type ChatSource = { fileId?: number; name: string; idx: number; score: number }
@@ -41,12 +47,14 @@ export function logChat(entry: {
   answer: string
   status: ChatStatus
   sources: ChatSource[]
+  tokens: ChatTokens | null
 }): void {
   const db = getDb()
   const now = Date.now()
   db.prepare(
-    `INSERT INTO chats (created_at, visitor_id, conversation_id, ip_hash, lang, model, question, answer, status, sources)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO chats (created_at, visitor_id, conversation_id, ip_hash, lang, model, question, answer, status, sources,
+                        prompt_tokens, output_tokens, cached_tokens)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     now,
     entry.visitorId,
@@ -58,6 +66,9 @@ export function logChat(entry: {
     entry.answer,
     entry.status,
     entry.sources.length ? JSON.stringify(entry.sources) : null,
+    entry.tokens?.prompt ?? null,
+    entry.tokens?.output ?? null,
+    entry.tokens?.cached ?? null,
   )
 
   if (now - lastPrune > DAY) {
@@ -139,6 +150,41 @@ export function listThreads(filter: ChatFilter & { page: number }): { rows: Thre
     )
     .all(...args, CHATS_PER_PAGE, (filter.page - 1) * CHATS_PER_PAGE) as ThreadSummary[]
   return { rows, total }
+}
+
+export type TokenStats = {
+  measured: number
+  avgPrompt: number
+  avgOutput: number
+  avgPromptWithFiles: number | null
+  avgPromptSiteOnly: number | null
+  avgNotes: number | null
+}
+
+// Average tokens per question over the chats that recorded them; comparing answers with and
+// without file chunks shows what the chunks cost
+export function tokenStats(): TokenStats {
+  const row = getDb()
+    .prepare(
+      `SELECT
+         COUNT(*) AS measured,
+         AVG(prompt_tokens) AS avgPrompt,
+         AVG(output_tokens) AS avgOutput,
+         AVG(CASE WHEN sources IS NOT NULL THEN prompt_tokens END) AS avgPromptWithFiles,
+         AVG(CASE WHEN sources IS NULL THEN prompt_tokens END) AS avgPromptSiteOnly,
+         AVG(CASE WHEN sources IS NOT NULL THEN json_array_length(sources) END) AS avgNotes
+       FROM chats WHERE prompt_tokens IS NOT NULL`,
+    )
+    .get() as Record<keyof TokenStats, number | null>
+  const round = (n: number | null) => (n === null ? null : Math.round(n))
+  return {
+    measured: row.measured ?? 0,
+    avgPrompt: round(row.avgPrompt) ?? 0,
+    avgOutput: round(row.avgOutput) ?? 0,
+    avgPromptWithFiles: round(row.avgPromptWithFiles),
+    avgPromptSiteOnly: round(row.avgPromptSiteOnly),
+    avgNotes: row.avgNotes === null ? null : Math.round(row.avgNotes * 10) / 10,
+  }
 }
 
 // Midnight in Dhaka (UTC+6, no daylight saving) as a timestamp
