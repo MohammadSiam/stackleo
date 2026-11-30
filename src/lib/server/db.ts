@@ -47,6 +47,9 @@ const MIGRATIONS = [
   `ALTER TABLE chats ADD COLUMN prompt_tokens INTEGER;
    ALTER TABLE chats ADD COLUMN output_tokens INTEGER;
    ALTER TABLE chats ADD COLUMN cached_tokens INTEGER;`,
+  `ALTER TABLE knowledge_files ADD COLUMN text TEXT;
+   ALTER TABLE knowledge_files ADD COLUMN chunking TEXT NOT NULL DEFAULT 'w600';
+   ALTER TABLE knowledge_files ADD COLUMN system INTEGER NOT NULL DEFAULT 0;`,
 ]
 
 const conn = shared('db', () => ({ db: null as Database.Database | null }))

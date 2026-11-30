@@ -3,11 +3,12 @@ import { EMBED_MODEL, embed, queryPrompt } from './embeddings'
 import { knowledgeVersion } from './knowledge'
 import { shared } from './shared'
 
-const TOP_K = 5
-// Measured with gemini-embedding-2 at 768 dims: related questions score 0.62-0.77, unrelated ones 0.51-0.56
+const TOP_K = 3
+// Measured with gemini-embedding-2, 768 dims, 300-word chunks: the best chunk for a related question
+// scores 0.63-0.78, for an unrelated one at most 0.57
 const MIN_SCORE = 0.6
-// Chunks far behind the best match add noise, not answers
-const MAX_GAP = 0.1
+// Chunks behind the best match mostly add tokens, not answers
+const MAX_GAP = 0.06
 
 type Entry = { fileId: number; name: string; idx: number; text: string; vec: Float32Array }
 export type Note = { fileId: number; name: string; idx: number; text: string; score: number }

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { requireAdmin } from '@/lib/server/adminAuth'
 import { EMBED_MODEL } from '@/lib/server/embeddings'
-import { listFiles, startWorker, type KnowledgeFile } from '@/lib/server/knowledge'
+import { ensureKnowledge, listFiles, startWorker, type KnowledgeFile } from '@/lib/server/knowledge'
 import AdminShell from '../AdminShell'
 import ConfirmButton from '../ConfirmButton'
 import AutoRefresh from './AutoRefresh'
@@ -45,6 +45,11 @@ function FileCard({ f }: { f: KnowledgeFile }) {
               {f.name}
             </Link>
             <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${PILL[s.tone]}`}>{s.label}</span>
+            {f.system === 1 && (
+              <span className="bg-icon-bg rounded-full px-2 py-0.5 text-xs font-semibold text-orange-500">
+                Built from the site · updates itself
+              </span>
+            )}
           </div>
           <div className="text-muted mt-1 flex flex-wrap gap-x-3 text-xs">
             <span>{f.chunks} chunks</span>
@@ -74,13 +79,14 @@ function FileCard({ f }: { f: KnowledgeFile }) {
               <button className={btn}>Retry</button>
             </form>
           )}
-          {f.status === 'ready' && (
+          {f.status === 'ready' && f.system === 0 && (
             <form action={toggle}>
               <input type="hidden" name="id" value={f.id} />
               <input type="hidden" name="enabled" value={f.enabled ? '0' : '1'} />
               <button className={btn}>{f.enabled ? 'Turn off' : 'Turn on'}</button>
             </form>
           )}
+          {f.system === 0 && (
           <form action={remove}>
             <input type="hidden" name="id" value={f.id} />
             <ConfirmButton
@@ -90,6 +96,7 @@ function FileCard({ f }: { f: KnowledgeFile }) {
               Delete
             </ConfirmButton>
           </form>
+          )}
         </div>
       </div>
     </li>
@@ -98,7 +105,8 @@ function FileCard({ f }: { f: KnowledgeFile }) {
 
 export default async function KnowledgePage() {
   await requireAdmin()
-  // Resumes processing that a restart or deploy interrupted
+  // Brings the site facts file and old chunk sizes up to date, and resumes processing a restart interrupted
+  ensureKnowledge()
   startWorker()
   const files = listFiles()
   const processing = files.some((f) => f.status === 'processing')

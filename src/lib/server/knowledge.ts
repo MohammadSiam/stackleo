@@ -1,4 +1,6 @@
-import { chunkText } from './chunking'
+import { createHash } from 'node:crypto'
+import { siteKnowledge } from '@/lib/siteKnowledge'
+import { CHUNKING_VERSION, chunkText } from './chunking'
 import { getDb } from './db'
 import { EMBED_MODEL, EmbedError, documentPrompt, embed, estimateTokens } from './embeddings'
 import { shared } from './shared'
@@ -19,6 +21,7 @@ export type KnowledgeFile = {
   model: string
   error: string | null
   created_at: number
+  system: number
   chunks: number
   embedded: number
 }
@@ -88,7 +91,15 @@ export function resolveChunks(refs: { fileId?: number; name: string; idx: number
 
 export const chunkKey = (r: { fileId?: number; name: string; idx: number }) => `${r.fileId ?? r.name}:${r.idx}`
 
-export function addFile(name: string, text: string): { error: string } | { id: number } {
+// The site's own facts are kept as a file too, so a question pulls in only the parts it needs
+export const SITE_FILE_NAME = 'Site facts (automatic)'
+
+export function addFile(
+  name: string,
+  text: string,
+  options: { enabled?: boolean; system?: boolean } = {},
+): { error: string } | { id: number } {
+  if (name === SITE_FILE_NAME && !options.system) return { error: 'That name is used by the site facts file.' }
   const chunks = chunkText(text)
   if (chunks.length === 0) return { error: 'The file has no text.' }
 
@@ -101,9 +112,19 @@ export function addFile(name: string, text: string): { error: string } | { id: n
   const id = db.transaction(() => {
     const file = db
       .prepare(
-        `INSERT INTO knowledge_files (name, size, status, model, created_at) VALUES (?, ?, 'processing', ?, ?)`,
+        `INSERT INTO knowledge_files (name, size, status, enabled, model, created_at, text, chunking, system)
+         VALUES (?, ?, 'processing', ?, ?, ?, ?, ?, ?)`,
       )
-      .run(name, Buffer.byteLength(text), EMBED_MODEL, Date.now())
+      .run(
+        name,
+        Buffer.byteLength(text),
+        options.enabled === false ? 0 : 1,
+        EMBED_MODEL,
+        Date.now(),
+        text,
+        CHUNKING_VERSION,
+        options.system ? 1 : 0,
+      )
     const insert = db.prepare('INSERT INTO knowledge_chunks (file_id, idx, text) VALUES (?, ?, ?)')
     chunks.forEach((chunk, i) => insert.run(file.lastInsertRowid, i, chunk))
     return Number(file.lastInsertRowid)
@@ -114,12 +135,12 @@ export function addFile(name: string, text: string): { error: string } | { id: n
 }
 
 export function deleteFile(id: number): void {
-  getDb().prepare('DELETE FROM knowledge_files WHERE id = ?').run(id)
+  getDb().prepare('DELETE FROM knowledge_files WHERE id = ? AND system = 0').run(id)
   bumpVersion()
 }
 
 export function setEnabled(id: number, enabled: boolean): void {
-  getDb().prepare('UPDATE knowledge_files SET enabled = ? WHERE id = ?').run(enabled ? 1 : 0, id)
+  getDb().prepare('UPDATE knowledge_files SET enabled = ? WHERE id = ? AND system = 0').run(enabled ? 1 : 0, id)
   bumpVersion()
 }
 
@@ -127,6 +148,65 @@ export function setEnabled(id: number, enabled: boolean): void {
 export function retryFile(id: number): void {
   getDb().prepare(`UPDATE knowledge_files SET status = 'processing', error = NULL WHERE id = ? AND status = 'error'`).run(id)
   startWorker()
+}
+
+// Files cut before their text was stored: chunk 0 is whole, and every later chunk starts with the
+// previous chunk's overlap followed by a blank line
+function rebuildText(fileId: number): string {
+  const chunks = getDb()
+    .prepare('SELECT text FROM knowledge_chunks WHERE file_id = ? ORDER BY idx')
+    .all(fileId) as { text: string }[]
+  return chunks
+    .map((c, i) => {
+      if (i === 0) return c.text
+      const cut = c.text.indexOf('\n\n')
+      return cut === -1 ? '' : c.text.slice(cut + 2)
+    })
+    .filter(Boolean)
+    .join('\n\n')
+}
+
+// Re-cuts files made with an older chunk size. The new copy keeps the old one's name and on/off
+// state, and replaces it once embedded, so the bot keeps answering meanwhile
+function recutOldFiles(): void {
+  const old = getDb()
+    .prepare(
+      `SELECT f.id, f.name, f.text, f.enabled, f.system FROM knowledge_files f
+       WHERE f.chunking != ? AND f.status != 'processing'
+         AND NOT EXISTS (SELECT 1 FROM knowledge_files n WHERE n.name = f.name AND n.id > f.id)`,
+    )
+    .all(CHUNKING_VERSION) as { id: number; name: string; text: string | null; enabled: number; system: number }[]
+  for (const f of old) {
+    const text = f.text ?? rebuildText(f.id)
+    if (text.trim()) addFile(f.name, text, { enabled: !!f.enabled, system: !!f.system })
+  }
+}
+
+// Embeds the site's facts again whenever they change (a deploy with new site text)
+function syncSiteFile(): void {
+  const db = getDb()
+  const text = siteKnowledge()
+  const hash = createHash('sha256').update(`${CHUNKING_VERSION}:${text}`).digest('hex')
+  const saved = db.prepare(`SELECT value FROM meta WHERE key = 'site_facts_hash'`).get() as { value: string } | undefined
+  if (saved?.value === hash) return
+  const result = addFile(SITE_FILE_NAME, text, { system: true })
+  if ('id' in result) {
+    db.prepare(`INSERT INTO meta (key, value) VALUES ('site_facts_hash', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`).run(hash)
+  }
+}
+
+const setup = shared('knowledgeSetup', () => ({ done: false }))
+
+// Once per server start: bring the site facts file and old chunk sizes up to date
+export function ensureKnowledge(): void {
+  if (setup.done) return
+  setup.done = true
+  try {
+    syncSiteFile()
+    recutOldFiles()
+  } catch (err) {
+    console.error('knowledge: setup failed', err)
+  }
 }
 
 // A file is ready once every chunk has a vector; it then replaces older uploads with the same name
