@@ -1,5 +1,9 @@
-const CHUNK_WORDS = 600
-const OVERLAP_WORDS = 80
+// ~300 words is ~400 tokens: a question pulls in less text that isn't about it
+const CHUNK_WORDS = 300
+const OVERLAP_WORDS = 50
+
+// Stored with each file; a file cut under an older version is re-cut and re-embedded
+export const CHUNKING_VERSION = 'w300'
 
 const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length
 
@@ -22,7 +26,7 @@ function units(text: string): string[] {
   return out
 }
 
-// ~600-word chunks; each one repeats the last ~80 words of the one before, so no fact is cut in half
+// ~300-word chunks; each one repeats the last ~50 words of the one before, so no fact is cut in half
 export function chunkText(text: string): string[] {
   const parts = units(text.replace(/\r\n?/g, '\n'))
   const chunks: string[] = []

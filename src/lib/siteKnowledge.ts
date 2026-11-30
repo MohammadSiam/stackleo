@@ -70,3 +70,19 @@ ${[...en.faq.items, ...l.faq.items].map(({ q, a }) => `- ${q} ${a}`).join('\n')}
 
   return body
 }
+
+// The few facts every answer may need, sent with every question; the rest of siteKnowledge()
+// is searched like an uploaded file, so a question only pulls in the parts about it
+export function coreFacts(): string {
+  const l = en.lenden
+  const people = team.map((m) => {
+    const { name, role } = en.team.members[m.key]
+    return `${name} (${role})`
+  })
+  return `- ${SITE.name}: ${en.about.p1} Founded ${SITE.foundingYear}, based in ${SITE.city}, Bangladesh. Site: ${SITE.url} (Bangla: ${SITE.url}/bn)
+- Services: ${en.services.items.map((s) => s.title).join(', ')}; also ${en.services.additional.join(', ')}
+- Team: ${people.join(', ')}
+- Pricing: ${en.how.pricingNote}
+- LenDen, our product: ${l.meta.description} Page: ${SITE.url}/lenden · App: ${SITE.lendenApp} · Free trial: ${SITE.lendenSignup}
+- Contact: email ${SITE.email}, phone ${SITE.phoneDisplay}, WhatsApp ${SITE.whatsapp}. We reply within 24 hours.`
+}
